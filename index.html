@@ -249,6 +249,13 @@ svg{direction:ltr}
 [dir="rtl"] td.num,[dir="rtl"] th.num{text-align:left}
 [dir="rtl"] .kpi .v small{margin-inline-start:4px}
 [dir="rtl"] .hero h1,[dir="rtl"] .intro h1,[dir="rtl"] .sech h2{letter-spacing:0}
+/* RTL: Arabic letters must join, so no letter-spacing and no monospace font for Arabic text */
+[dir="rtl"] *{letter-spacing:0!important}
+[dir="rtl"] .chart .ax{font-family:var(--f-body)}
+[dir="rtl"] .mono,[dir="rtl"] .num,[dir="rtl"] .src,[dir="rtl"] .chip,[dir="rtl"] th,[dir="rtl"] .lbl,[dir="rtl"] .kpi .d,[dir="rtl"] .step,[dir="rtl"] .m.a .who,[dir="rtl"] .sech .n,[dir="rtl"] .hero .k{font-family:var(--f-body);font-variant-numeric:tabular-nums}
+/* chat: each message and line takes the direction of its own text */
+.m,.m p,.m li,.m .src,.m .who{unicode-bidi:plaintext}
+.m p,.m li,.m .src{text-align:start}
 @media (max-width:1180px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.rungrid,.startgrid{grid-template-columns:1fr}.side{position:static}.tax{grid-template-columns:1fr}.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media (max-width:860px){.hero,.mkt,.ask,.res2{grid-template-columns:1fr}.g3{grid-template-columns:1fr}nav.tabs{margin-inline:0;order:3;width:100%;justify-content:center}}
 @media (max-width:520px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.g4{grid-template-columns:1fr}.hstats{grid-template-columns:1fr 1fr}.pane{height:600px}.kpi .v{font-size:25px}}
@@ -814,7 +821,7 @@ function md(t){
   if(inList) out+='</ul>';
   return out||'&nbsp;';
 }
-function bubble(who){const d=document.createElement('div'); d.className='m '+who; $('#msgs').appendChild(d); return d;}
+function bubble(who){const d=document.createElement('div'); d.className='m '+who; d.dir='auto'; $('#msgs').appendChild(d); return d;}
 function scrollChat(){const m=$('#msgs'); m.scrollTop=m.scrollHeight;}
 function addMsg(who,html,src){const d=bubble(who); d.innerHTML=(who==='a'?'<span class="who">HisabMate CFO</span>':'')+html+(src?`<span class="src">${L('Source','المصدر')}: ${src}</span>`:''); scrollChat(); return d;}
 
