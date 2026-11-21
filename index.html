@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="HisabMate prototype: an AI CFO for UAE founders, from idea to growth. Ajman University x DoF Challenge Bootcamp.">
+<title>HisabMate Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Arabic:wght@400;600&family=Noto+Naskh+Arabic:wght@400;600&display=swap">
+<style>
+/* Layout: console like EcoVision. Sticky top bar with three views (Run my business · Start a business · For investors).
+   Run view = KPI strip, cash chart + invoices + tax tracker on the left, side panel (Approvals / Ask the CFO / Can I afford it?) on the right. */
+:root{
+  --ground:#EEF3F8; --panel:#FFFFFF; --panel-2:#F3F7FB; --line:#DCE5EF; --line-2:#C5D3E2;
+  --ink:#0D2C5A; --ink-2:#3A5274; --muted:#6A7F99;
+  --accent:#0995A2; --on-accent:#FFFFFF; --accent-soft:#E2F4F5;
+  --blue:#1670B5; --brand-green:#05A97C;
+  --good:#088F67; --warn:#B9770E; --crit:#C93A3A;
+  --grid:rgba(13,44,90,.045); --shadow:0 1px 2px rgba(13,44,90,.06),0 8px 26px rgba(13,44,90,.06);
+  --f-display:"Bricolage Grotesque","IBM Plex Sans Arabic","Trebuchet MS",system-ui,sans-serif;
+  --f-body:"IBM Plex Sans","IBM Plex Sans Arabic","Noto Naskh Arabic",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"IBM Plex Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+  --r:14px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --ground:#07121F; --panel:#0D1C2E; --panel-2:#12253A; --line:#1C3550; --line-2:#284763;
+  --ink:#E6EEF7; --ink-2:#AFC0D4; --muted:#7F95AE;
+  --accent:#2CC3CF; --on-accent:#04222A; --accent-soft:#0F2E3A;
+  --blue:#5AA6E6; --brand-green:#2ED3A1;
+  --good:#3FCB95; --warn:#E9AC3E; --crit:#F06464;
+  --grid:rgba(255,255,255,.03); --shadow:none; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --ground:#07121F; --panel:#0D1C2E; --panel-2:#12253A; --line:#1C3550; --line-2:#284763;
+  --ink:#E6EEF7; --ink-2:#AFC0D4; --muted:#7F95AE;
+  --accent:#2CC3CF; --on-accent:#04222A; --accent-soft:#0F2E3A;
+  --blue:#5AA6E6; --brand-green:#2ED3A1;
+  --good:#3FCB95; --warn:#E9AC3E; --crit:#F06464;
+  --grid:rgba(255,255,255,.03); --shadow:none; color-scheme:dark}
+*{box-sizing:border-box}
+html,body{background:var(--ground);color:var(--ink)}
+body{margin:0;font-family:var(--f-body);font-size:15px;line-height:1.5;
+  padding:env(safe-area-inset-top,0px) max(16px,env(safe-area-inset-right,0px)) 40px max(16px,env(safe-area-inset-left,0px));
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);background-size:56px 56px;background-attachment:fixed}
+[hidden]{display:none!important}
+img{max-width:100%}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+a{color:var(--blue)}
+.mono,.num{font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.wrap{max-width:1440px;margin:0 auto;display:flex;flex-direction:column;gap:24px}
+h1,h2,h3,h4{text-wrap:balance}
+
+/* top bar */
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:color-mix(in srgb,var(--ground) 90%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:18px;flex-wrap:wrap;padding-block:12px}
+.brand{display:flex;align-items:center;gap:12px;min-width:0}
+.logo{width:58px;height:34px;border-radius:8px;background:#fff;display:grid;place-items:center;padding:3px 5px;border:1px solid var(--line);flex:none}
+.logo img{display:block;width:100%;height:auto}
+.brand b{font-family:var(--f-display);font-weight:800;font-size:24px;letter-spacing:-.01em;line-height:1}
+.brand b span{color:var(--accent)}
+.brand small{display:block;font-size:12px;color:var(--muted);margin-top:2px}
+nav.tabs{display:flex;gap:4px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:4px;margin-inline:auto;flex-wrap:wrap}
+nav.tabs a{display:inline-flex;align-items:center;gap:8px;text-decoration:none;color:var(--ink-2);font-weight:500;font-size:14px;padding:8px 16px;border-radius:999px;white-space:nowrap}
+nav.tabs a svg{width:16px;height:16px}
+nav.tabs a[aria-current="page"]{background:var(--ink);color:var(--ground)}
+.hdr-right{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.chip{font-family:var(--f-mono);font-size:11px;letter-spacing:.05em;text-transform:uppercase;border:1px solid var(--line-2);border-radius:999px;padding:4px 10px;color:var(--ink-2);white-space:nowrap}
+.chip.proto{border-color:color-mix(in srgb,var(--accent) 55%,transparent);color:var(--accent)}
+.seg{display:inline-flex;border:1px solid var(--line-2);border-radius:999px;padding:3px;background:var(--panel)}
+.seg button{background:none;border:0;border-radius:999px;padding:5px 11px;cursor:pointer;color:var(--ink-2);font-size:13px;font-weight:500}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+.iconbtn{width:36px;height:36px;border-radius:50%;border:1px solid var(--line-2);background:var(--panel);display:grid;place-items:center;cursor:pointer;color:var(--ink-2)}
+.iconbtn svg{width:18px;height:18px}
+
+/* generic */
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);min-width:0;box-shadow:var(--shadow)}
+.ph{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.ph h2{margin:0;font-family:var(--f-display);font-weight:800;font-size:20px;letter-spacing:-.01em;line-height:1.15}
+.ph .sub{font-size:13px;color:var(--muted);margin-top:2px}
+.pb{padding:20px}
+.view{display:flex;flex-direction:column;gap:24px}
+.intro{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap;padding-top:8px}
+.intro h1{margin:0;font-family:var(--f-display);font-weight:800;font-size:clamp(28px,4vw,42px);letter-spacing:-.02em;line-height:1.05}
+.intro p{margin:6px 0 0;color:var(--ink-2);max-width:64ch}
+.btn{border:1px solid var(--line-2);background:var(--panel-2);border-radius:10px;padding:9px 14px;cursor:pointer;font-size:13.5px;font-weight:500;color:var(--ink);white-space:nowrap}
+.btn:hover{border-color:var(--accent)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.ghost{background:none;color:var(--ink-2)}
+.btn.sm{padding:6px 10px;font-size:12.5px;border-radius:8px}
+.btn[disabled]{opacity:.5;cursor:default}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;border-radius:999px;padding:2px 9px;white-space:nowrap;border:1px solid currentColor}
+.pill.good{color:var(--good)}.pill.warn{color:var(--warn)}.pill.crit{color:var(--crit)}.pill.info{color:var(--blue)}
+.src{font-family:var(--f-mono);font-size:11px;color:var(--muted)}
+.lbl{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em}
+
+/* KPIs */
+.kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:14px}
+.kpi{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;display:flex;flex-direction:column;gap:4px;min-width:0;box-shadow:var(--shadow)}
+.kpi .v{font-family:var(--f-display);font-weight:800;font-size:30px;line-height:1.05;letter-spacing:-.01em;white-space:nowrap}
+.kpi .v small{font-family:var(--f-body);font-size:13px;font-weight:500;color:var(--ink-2);margin-inline-start:4px}
+.kpi .d{font-size:12.5px;color:var(--ink-2);font-family:var(--f-mono)}
+.kpi.feature{background:linear-gradient(135deg,#0D2C5A,#1670B5 60%,#0995A2);border-color:transparent;color:#fff}
+.kpi.feature .lbl,.kpi.feature .d{color:#CFE3F5}
+.d.good{color:var(--good)}.d.bad{color:var(--crit)}.d.warn{color:var(--warn)}
+.kpi.feature .d.bad{color:#FFC2C2}
+
+/* run grid */
+.rungrid{display:grid;grid-template-columns:minmax(0,1fr) 430px;gap:24px;align-items:start}
+.leftcol{display:flex;flex-direction:column;gap:24px;min-width:0}
+.chart svg{width:100%;height:auto;display:block;overflow:visible}
+.chart .ax{fill:var(--muted);font-family:var(--f-mono);font-size:10.5px}
+.chart .gl{stroke:var(--line);stroke-width:1}
+.lgd{display:flex;gap:16px;font-size:12.5px;color:var(--ink-2);flex-wrap:wrap}
+.lgd span{display:inline-flex;align-items:center;gap:6px}
+.lgd i{width:14px;height:3px;border-radius:2px;display:inline-block}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{text-align:start;font-weight:600;font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:end;white-space:nowrap}
+td .s{display:block;font-size:12px;color:var(--muted)}
+.tax{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.taxc{border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:8px;background:var(--panel-2);min-width:0}
+.taxc h3{margin:0;font-size:15px}
+.taxc p{margin:0;font-size:13px;color:var(--ink-2)}
+.bar{height:10px;border-radius:6px;background:var(--line);overflow:hidden;position:relative}
+.bar i{position:absolute;inset:0 auto 0 0;border-radius:6px;background:linear-gradient(90deg,var(--accent),var(--warn))}
+[dir="rtl"] .bar i{inset:0 0 0 auto}
+.bignum{font-family:var(--f-display);font-weight:800;font-size:26px;line-height:1}
+
+/* side panel */
+.side{display:flex;flex-direction:column;position:sticky;top:84px}
+.stabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:8px;border-bottom:1px solid var(--line)}
+.stabs button{display:flex;align-items:center;justify-content:center;gap:7px;background:none;border:0;border-radius:10px;padding:10px 4px;cursor:pointer;color:var(--ink-2);font-weight:600;font-size:13.5px}
+.stabs button svg{width:16px;height:16px;flex:none}
+.stabs button[aria-selected="true"]{background:var(--panel-2);color:var(--ink);box-shadow:inset 0 -2px 0 var(--accent)}
+.pane{height:640px;display:flex;flex-direction:column;overflow:hidden}
+.scroll{overflow-y:auto;flex:1;min-height:0;padding:18px 20px;display:flex;flex-direction:column;gap:12px}
+.act{border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:8px;background:var(--panel-2)}
+.act .top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.act h4{margin:0;font-size:14px;line-height:1.3}
+.act p{margin:0;font-size:13px;color:var(--ink-2)}
+.act .row{display:flex;gap:8px;flex-wrap:wrap}
+.act.done{opacity:.75;background:color-mix(in srgb,var(--good) 8%,var(--panel))}
+.draft{font-size:13px;background:var(--panel);border:1px dashed var(--line-2);border-radius:8px;padding:10px 12px;color:var(--ink-2);white-space:pre-line}
+.log{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.log li{display:grid;grid-template-columns:12px minmax(0,1fr);gap:10px;position:relative;padding-bottom:10px;font-size:12.5px;color:var(--ink-2)}
+.log li::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--accent);margin-top:5px}
+.log li:not(:last-child)::after{content:"";position:absolute;inset-inline-start:4px;top:16px;bottom:0;width:1px;background:var(--line-2)}
+.log b{color:var(--ink);font-weight:600}
+.msgs{flex:1;overflow-y:auto;padding:16px 18px;display:flex;flex-direction:column;gap:12px;min-height:0}
+.m{max-width:90%;padding:10px 13px;border-radius:12px;font-size:13.5px;line-height:1.55}
+.m.u{align-self:flex-end;background:var(--panel-2);border:1px solid var(--line-2)}
+.m.a{align-self:flex-start;background:var(--accent-soft);border:1px solid color-mix(in srgb,var(--accent) 30%,transparent)}
+.m.a .who{font-family:var(--f-mono);font-size:10px;color:var(--accent);letter-spacing:.08em;text-transform:uppercase;display:block;margin-bottom:2px}
+.m .src{display:block;margin-top:6px}
+.sugg{display:flex;gap:6px;overflow-x:auto;flex-wrap:nowrap;padding:0 18px 10px;scrollbar-width:thin}
+.sugg button{flex:none;background:none;border:1px dashed var(--line-2);border-radius:999px;padding:5px 11px;font-size:12px;color:var(--ink-2);cursor:pointer;white-space:nowrap}
+.chathead{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 18px;border-bottom:1px solid var(--line)}
+.chathead .lbl{font-size:10.5px}
+.m p{margin:0 0 6px}.m p:last-child{margin:0}
+.mlist{margin:4px 0 6px;padding-inline-start:18px}.mlist li{margin:2px 0}
+.steps-mini{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}
+.steps-mini:empty{display:none}
+.step{font-family:var(--f-mono);font-size:10.5px;color:var(--accent);border:1px solid color-mix(in srgb,var(--accent) 40%,transparent);border-radius:999px;padding:1px 8px;background:var(--panel)}
+.step::before{content:"✓ "}
+.thinking{color:var(--muted);font-style:italic}
+.stabs button.has-badge::after{content:attr(data-badge);background:var(--crit);color:#fff;border-radius:999px;font-size:10.5px;padding:0 6px;margin-inline-start:2px}
+.chatin{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--line)}
+.chatin input{flex:1;min-width:0;background:var(--ground);border:1px solid var(--line-2);border-radius:10px;padding:9px 12px;outline:0}
+.chatin input:focus{border-color:var(--accent)}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.07em;display:flex;justify-content:space-between;gap:8px}
+.field label output{font-family:var(--f-mono);color:var(--ink);letter-spacing:0;text-transform:none}
+input[type=range]{width:100%;accent-color:var(--accent)}
+select,input[type=number]{background:var(--ground);border:1px solid var(--line-2);border-radius:10px;padding:8px 10px;width:100%}
+.choice{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.choice button{border:1px solid var(--line-2);background:var(--panel-2);border-radius:10px;padding:8px 6px;cursor:pointer;font-size:12.5px;font-weight:600;color:var(--ink-2)}
+.choice button[aria-pressed="true"]{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.cmp div{background:var(--panel-2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.cmp b{display:block;font-family:var(--f-display);font-size:26px;line-height:1.1}
+.verdict{border-radius:12px;padding:12px 14px;font-size:13.5px;border:1px solid currentColor}
+.verdict.good{color:var(--good);background:color-mix(in srgb,var(--good) 9%,var(--panel))}
+.verdict.warn{color:var(--warn);background:color-mix(in srgb,var(--warn) 9%,var(--panel))}
+.verdict.crit{color:var(--crit);background:color-mix(in srgb,var(--crit) 8%,var(--panel))}
+.verdict p{margin:4px 0 0;color:var(--ink-2)}
+.ck{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--ink-2);cursor:pointer}
+
+/* start view */
+.startgrid{display:grid;grid-template-columns:400px minmax(0,1fr);gap:24px;align-items:start}
+.form{display:flex;flex-direction:column;gap:16px}
+.costlist{display:flex;flex-direction:column}
+.costlist div{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+.costlist div:last-child{border-bottom:0;font-weight:600}
+.steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;counter-reset:s}
+.steps li{display:grid;grid-template-columns:30px 1fr;gap:12px;align-items:start;counter-increment:s}
+.steps li::before{content:counter(s);width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--ground);display:grid;place-items:center;font-weight:600;font-size:13px}
+.steps b{display:block;font-size:14px}
+.steps span{font-size:13px;color:var(--ink-2)}
+.score{display:flex;gap:16px;align-items:center}
+.ring{width:96px;height:96px;flex:none}
+.res2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px}
+
+/* investor view */
+.hero{border-radius:20px;padding:36px clamp(20px,4vw,48px);background:linear-gradient(130deg,#0D2C5A 0%,#1670B5 55%,#05A97C 120%);color:#fff;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px;align-items:center;position:relative;overflow:hidden}
+.hero::after{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.06) 1px,transparent 1px);background-size:48px 48px;pointer-events:none}
+.hero>*{position:relative;z-index:1}
+.hero .k{font-family:var(--f-mono);font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:#BFE6EA}
+.hero h1{font-family:var(--f-display);font-weight:800;font-size:clamp(34px,5vw,58px);line-height:1;margin:10px 0 12px;letter-spacing:-.02em}
+.hero p{margin:0;color:#DCEAF7;max-width:52ch;font-size:16px}
+.hero .cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:20px}
+.hero .cta a{text-decoration:none}
+.hero .btn.white{background:#fff;color:#0D2C5A;border-color:#fff}
+.hero .btn.line{background:transparent;color:#fff;border-color:rgba(255,255,255,.5)}
+.hstats{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.hstats div{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.22);border-radius:14px;padding:14px 16px}
+.hstats b{display:block;font-family:var(--f-display);font-size:30px;line-height:1.05}
+.hstats span{font-size:12.5px;color:#D3E4F3}
+.sec{display:flex;flex-direction:column;gap:14px}
+.sech{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.sech .n{font-family:var(--f-mono);font-size:12px;color:var(--accent);letter-spacing:.1em}
+.sech h2{margin:0;font-family:var(--f-display);font-weight:800;font-size:clamp(22px,2.6vw,30px);letter-spacing:-.01em}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:18px;display:flex;flex-direction:column;gap:8px;box-shadow:var(--shadow);min-width:0}
+.card h3{margin:0;font-size:16px}
+.card p{margin:0;font-size:13.5px;color:var(--ink-2)}
+.card .stat{font-family:var(--f-display);font-weight:800;font-size:34px;line-height:1;color:var(--ink)}
+.card ul{margin:0;padding-inline-start:18px;font-size:13.5px;color:var(--ink-2);display:flex;flex-direction:column;gap:4px}
+.tier.pro{background:linear-gradient(160deg,#0D2C5A,#1670B5);color:#fff;border-color:transparent}
+.tier.pro p,.tier.pro ul,.tier.pro .lbl{color:#D3E4F3}
+.tier .price{font-family:var(--f-display);font-weight:800;font-size:36px;line-height:1}
+.tier .price small{font-family:var(--f-body);font-size:13px;font-weight:500;opacity:.8}
+.mkt{display:grid;grid-template-columns:320px minmax(0,1fr);gap:24px;align-items:center}
+.yes{color:var(--good);font-weight:600}.no{color:var(--muted)}
+tr.us td{background:var(--accent-soft);font-weight:600}
+.team .av{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:700;font-family:var(--f-display);font-size:18px}
+.ask{display:grid;grid-template-columns:minmax(0,1fr) 260px minmax(0,1fr);gap:20px;align-items:center}
+.sources{font-size:12.5px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+.sources a{color:var(--ink-2)}
+footer{color:var(--muted);font-size:12.5px;display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:16px}
+
+/* toast */
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--ground);border-radius:999px;padding:9px 18px;font-size:13.5px;font-weight:500;z-index:20;transition:opacity .3s;pointer-events:none}
+
+svg{direction:ltr}
+[dir="rtl"] .kpi .v,[dir="rtl"] .hstats b,[dir="rtl"] .card .stat,[dir="rtl"] .bignum,[dir="rtl"] .tier .price,[dir="rtl"] .cmp b,[dir="rtl"] td.num,[dir="rtl"] .mono{unicode-bidi:plaintext;text-align:right}
+[dir="rtl"] td.num,[dir="rtl"] th.num{text-align:left}
+[dir="rtl"] .kpi .v small{margin-inline-start:4px}
+[dir="rtl"] .hero h1,[dir="rtl"] .intro h1,[dir="rtl"] .sech h2{letter-spacing:0}
+@media (max-width:1180px){.kpis{grid-template-columns:repeat(3,minmax(0,1fr))}.rungrid,.startgrid{grid-template-columns:1fr}.side{position:static}.tax{grid-template-columns:1fr}.g4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:860px){.hero,.mkt,.ask,.res2{grid-template-columns:1fr}.g3{grid-template-columns:1fr}nav.tabs{margin-inline:0;order:3;width:100%;justify-content:center}}
+@media (max-width:520px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.g4{grid-template-columns:1fr}.hstats{grid-template-columns:1fr 1fr}.pane{height:600px}.kpi .v{font-size:25px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <div class="brand">
+    <div class="logo"><img src="data:image/png;base64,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" alt="HisabMate logo"></div>
+    <div><b>Hisab<span>Mate</span></b><small data-i18n="tag">The AI CFO for UAE founders</small></div>
+  </div>
+  <nav class="tabs" aria-label="Views">
+    <a href="#run" data-view="run"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg><span data-i18n="navRun">Run my business</span></a>
+    <a href="#start" data-view="start"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2l3 7h7l-5.5 4.5L18 21l-6-4-6 4 1.5-7.5L2 9h7z"/></svg><span data-i18n="navStart">Start a business</span></a>
+    <a href="#investors" data-view="investors"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v10M9 9.5c0-1 1.3-2 3-2s3 .8 3 2-1.2 1.8-3 2.3-3 1-3 2.2 1.3 2 3 2 3-1 3-2"/></svg><span data-i18n="navInv">For investors</span></a>
+  </nav>
+  <div class="hdr-right">
+    <span class="chip proto" data-i18n="proto">Prototype · sample data</span>
+    <div class="seg" role="group" aria-label="Language">
+      <button type="button" data-lang="en" aria-pressed="true">EN</button>
+      <button type="button" data-lang="ar" aria-pressed="false">عربي</button>
+    </div>
+    <button class="iconbtn" id="themeBtn" type="button" aria-label="Switch light or dark theme"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg></button>
+  </div>
+</header>
+
+<!-- ======================= RUN MY BUSINESS ======================= -->
+<section class="view" id="view-run" aria-labelledby="runTitle">
+  <div class="intro">
+    <div>
+      <h1 id="runTitle"><span data-i18n="hello">Good morning, Sara</span></h1>
+      <p data-i18n="runIntro">Sara's Bakes, a home bakery in Ajman. HisabMate read 14 new documents from your email this week. Cash fell this month, one customer is late, and your sales are close to the VAT threshold.</p>
+    </div>
+    <div class="btnrow" style="display:flex;gap:8px;flex-wrap:wrap">
+      <span class="chip">Email · read-only</span>
+      <button class="btn sm" type="button" id="disconnectBtn" data-i18n="disconnect">Disconnect email</button>
+    </div>
+  </div>
+
+  <div class="kpis" id="kpis">
+    <div class="kpi feature"><span class="lbl" data-i18n="kCash">Cash today</span><span class="v">AED <span class="num" data-count="42300">42,300</span></span><span class="d bad">▼ 18.3% vs last month</span></div>
+    <div class="kpi"><span class="lbl" data-i18n="kRunway">Runway</span><span class="v"><span data-count="4.2" data-dec="1">4.2</span><small data-i18n="months">months</small></span><span class="d warn">Target: 6+ months</span></div>
+    <div class="kpi"><span class="lbl" data-i18n="kSales">Sales (Nov)</span><span class="v"><span data-count="28.5" data-dec="1">28.5</span>k</span><span class="d">AED, from 31 invoices</span></div>
+    <div class="kpi"><span class="lbl" data-i18n="kCosts">Costs (Nov)</span><span class="v" style="color:var(--crit)"><span data-count="38.6" data-dec="1">38.6</span>k</span><span class="d">AED, incl. new mixer</span></div>
+    <div class="kpi"><span class="lbl" data-i18n="kNet">Net (Nov)</span><span class="v" style="color:var(--warn)">-<span data-count="10.1" data-dec="1">10.1</span>k</span><span class="d bad">AED per month burn</span></div>
+    <div class="kpi"><span class="lbl" data-i18n="kOwed">Owed to you</span><span class="v"><span data-count="8.4" data-dec="1">8.4</span>k</span><span class="d bad">1 invoice 32 days late</span></div>
+  </div>
+
+  <div class="rungrid">
+    <div class="leftcol">
+      <div class="panel">
+        <div class="ph"><div><h2 data-i18n="cashTitle">Cash and runway</h2><div class="sub" data-i18n="cashSub">Month-end cash, with a forecast if nothing changes</div></div>
+          <div class="lgd"><span><i style="background:var(--accent)"></i><span data-i18n="actual">Actual</span></span><span><i style="background:var(--warn)"></i><span data-i18n="forecast">Forecast</span></span><span><i style="background:var(--crit)"></i><span data-i18n="danger">3-month safety line</span></span></div></div>
+        <div class="pb chart" id="cashChart"></div>
+      </div>
+
+      <div class="panel">
+        <div class="ph"><div><h2 data-i18n="invTitle">Invoices found in your email</h2><div class="sub" data-i18n="invSub">Read automatically: supplier, date, VAT and total. Unclear items wait for you.</div></div><span class="pill info" id="invCount">2 need review</span></div>
+        <div class="tablewrap"><table>
+          <thead><tr><th data-i18n="thSupplier">Supplier</th><th data-i18n="thDate">Date</th><th class="num">VAT</th><th class="num" data-i18n="thTotal">Total (AED)</th><th data-i18n="thStatus">Status</th></tr></thead>
+          <tbody id="invRows"></tbody>
+        </table></div>
+      </div>
+
+      <div class="panel">
+        <div class="ph"><div><h2 data-i18n="taxTitle">Tax and compliance tracker</h2><div class="sub" data-i18n="taxSub">Fixed UAE rules engine. Every rule shows its source and the date it was checked.</div></div></div>
+        <div class="pb tax" id="taxCards"></div>
+      </div>
+    </div>
+
+    <aside class="panel side" aria-label="Assistant">
+      <div class="stabs" role="tablist">
+        <button role="tab" aria-selected="true" data-pane="approve" id="tab-approve"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 6L9 17l-5-5"/></svg><span data-i18n="tApprove">Approvals</span></button>
+        <button role="tab" aria-selected="false" data-pane="chat" id="tab-chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><span data-i18n="tChat">Ask the CFO</span></button>
+        <button role="tab" aria-selected="false" data-pane="sim" id="tab-sim"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span data-i18n="tSim">Can I afford it?</span></button>
+      </div>
+
+      <div class="pane" id="pane-approve" role="tabpanel" aria-labelledby="tab-approve">
+        <div class="scroll" id="approvals"></div>
+      </div>
+
+      <div class="pane" id="pane-chat" role="tabpanel" aria-labelledby="tab-chat" hidden>
+        <div class="chathead"><span class="lbl">Agent tools: numbers · invoices · tax rules · simulator · drafts</span><span class="pill info" id="aiChip">Connecting…</span></div><div class="msgs" id="msgs" aria-live="polite"></div>
+        <div class="sugg" id="sugg"></div>
+        <form class="chatin" id="chatForm"><input type="text" id="chatIn" placeholder="Ask your AI CFO anything about your money" aria-label="Ask the CFO"><button class="btn primary" type="submit" id="sendBtn" data-i18n="send">Ask</button><button class="btn" type="button" id="stopBtn" hidden>Stop</button></form>
+      </div>
+
+      <div class="pane" id="pane-sim" role="tabpanel" aria-labelledby="tab-sim" hidden>
+        <div class="scroll">
+          <div class="choice" role="group" aria-label="Decision">
+            <button type="button" data-sim="buy" aria-pressed="true" data-i18n="sBuy">Buy something</button>
+            <button type="button" data-sim="hire" aria-pressed="false" data-i18n="sHire">Hire someone</button>
+            <button type="button" data-sim="loan" aria-pressed="false" data-i18n="sLoan">Take a loan</button>
+          </div>
+          <div class="field" id="f-buy"><label for="buyAmt"><span data-i18n="sBuyL">One-off cost (a second oven)</span><output id="buyOut">AED 6,500</output></label><input type="range" id="buyAmt" min="500" max="30000" step="500" value="6500"></div>
+          <div class="field" id="f-hire" hidden><label for="hireAmt"><span data-i18n="sHireL">Monthly salary and costs</span><output id="hireOut">AED 4,000</output></label><input type="range" id="hireAmt" min="1000" max="15000" step="250" value="4000"></div>
+          <div id="f-loan" hidden style="display:flex;flex-direction:column;gap:12px">
+            <div class="field"><label for="loanAmt"><span data-i18n="sLoanL">Loan amount</span><output id="loanOut">AED 30,000</output></label><input type="range" id="loanAmt" min="5000" max="150000" step="5000" value="30000"></div>
+            <div class="field"><label for="loanRate"><span data-i18n="sRate">Yearly rate</span><output id="rateOut">9%</output></label><input type="range" id="loanRate" min="3" max="20" step="0.5" value="9"></div>
+            <div class="field"><label for="loanMonths"><span data-i18n="sTerm">Repay over</span><output id="termOut">24 months</output></label><input type="range" id="loanMonths" min="6" max="60" step="6" value="24"></div>
+          </div>
+          <label class="ck"><input type="checkbox" id="mochaPays"> <span data-i18n="sMocha">Assume Café Mocha Hub pays its AED 8,400 first</span></label>
+          <div class="cmp"><div><span class="lbl" data-i18n="now">Runway now</span><b id="rwNow">4.2</b><span class="src" data-i18n="months">months</span></div><div><span class="lbl" data-i18n="after">After this</span><b id="rwAfter">3.5</b><span class="src" data-i18n="months">months</span></div></div>
+          <div class="chart" id="simChart"></div>
+          <div class="verdict" id="verdict"></div>
+          <p class="src" style="margin:0">Uses your Nov numbers: cash AED 42,300, net burn AED 10,100 a month. Runway = cash ÷ monthly burn.</p>
+        </div>
+      </div>
+    </aside>
+  </div>
+</section>
+
+<!-- ======================= START A BUSINESS ======================= -->
+<section class="view" id="view-start" aria-labelledby="startTitle" hidden>
+  <div class="intro">
+    <div>
+      <h1 id="startTitle" data-i18n="startTitle">Should I start? Check the idea before you pay for a licence</h1>
+      <p data-i18n="startIntro">The free "Start a business" tab gives an honest viability check, the true setup cost and a step-by-step guide. When you launch, your profile moves to "Run my business".</p>
+    </div>
+    <span class="chip proto">Free tab</span>
+  </div>
+  <div class="startgrid">
+    <div class="panel">
+      <div class="ph"><h2 data-i18n="yourIdea">Your idea</h2></div>
+      <form class="pb form" id="ideaForm">
+        <div class="field"><label for="activity" data-i18n="activity">Activity</label>
+          <select id="activity"><option value="bakery">Home bakery</option><option value="shop">Online shop</option><option value="salon">Beauty salon</option><option value="consult">Consulting</option></select></div>
+        <div class="field"><label for="visas"><span data-i18n="visas">Visas needed</span><output id="visasOut">0</output></label><input type="range" id="visas" min="0" max="4" value="0"></div>
+        <div class="field"><label for="sales"><span data-i18n="expSales">Expected monthly sales</span><output id="salesOut">AED 14,000</output></label><input type="range" id="sales" min="2000" max="80000" step="1000" value="14000"></div>
+        <div class="field"><label for="costs"><span data-i18n="expCosts">Expected monthly costs</span><output id="costsOut">AED 9,500</output></label><input type="range" id="costs" min="1000" max="70000" step="500" value="9500"></div>
+        <p class="src" style="margin:0">Setup costs here are illustrative sample figures for the prototype, not official Ajman DED fees.</p>
+      </form>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:24px;min-width:0">
+      <div class="panel">
+        <div class="ph"><h2 data-i18n="viability">Viability check</h2><span class="pill" id="vPill">Worth testing</span></div>
+        <div class="pb res2">
+          <div class="score"><svg class="ring" viewBox="0 0 100 100" id="ring"></svg><div><b style="font-size:16px" id="vHead">Breaks even in month 3</b><p style="margin:4px 0 0;color:var(--ink-2);font-size:13.5px" id="vText"></p></div></div>
+          <div class="costlist" id="costList"></div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="ph"><h2 data-i18n="guide">Step-by-step setup guide</h2><button class="btn primary sm" type="button" id="launchBtn" data-i18n="launch">I've launched: move to Run my business</button></div>
+        <div class="pb"><ol class="steps" id="steps"></ol></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ======================= INVESTORS ======================= -->
+<section class="view" id="view-investors" aria-labelledby="invTitle" hidden>
+  <div class="hero">
+    <div>
+      <span class="k">Pre-seed · Fintech · Ajman, UAE</span>
+      <h1 id="invTitle">Let AI do the checking, so founders can do the building.</h1>
+      <p>HisabMate is an AI CFO for first-time founders and small businesses in Ajman and the UAE: one app from "should I start?" to funding, in Arabic and English.</p>
+      <div class="cta"><a class="btn white" href="#run">See the prototype</a><a class="btn line" href="#ask">Raising USD 80,000</a></div>
+    </div>
+    <div class="hstats">
+      <div><b>&lt;30%</b><span>of registered UAE companies get bank credit each year</span></div>
+      <div><b>AED 10,000</b><span>fine for late corporate tax registration</span></div>
+      <div><b>1 Jul 2027</b><span>e-invoicing mandatory for businesses under AED 50M revenue</span></div>
+      <div><b>82%</b><span>of UAE companies are micro-enterprises</span></div>
+    </div>
+  </div>
+
+  <div class="sec"><div class="sech"><span class="n">01</span><h2>Most founders can't afford a CFO, so they run their business blind</h2></div>
+    <div class="g3">
+      <div class="card"><h3>No guidance</h3><p>Hiring, loans and pricing decided on gut feeling. Setup costs for licences, visas and working capital get underestimated.</p></div>
+      <div class="card"><h3>Scattered records</h3><p>Invoices sit across email, WhatsApp and paper. VAT, corporate tax, Small Business Relief and e-invoicing deadlines get missed.</p></div>
+      <div class="card"><h3>No early warning</h3><p>Cash gaps and late payers show up too late. Weak records mean bank funding is rejected or delayed.</p></div>
+    </div>
+  </div>
+
+  <div class="sec"><div class="sech"><span class="n">02</span><h2>One AI CFO, two tabs, one journey</h2></div>
+    <div class="g4">
+      <div class="card"><span class="lbl">Before launch · free</span><h3>Start a business</h3><ul><li>Honest viability check</li><li>True setup cost</li><li>Step-by-step guide</li></ul></div>
+      <div class="card"><span class="lbl">After launch · subscription</span><h3>Run my business</h3><ul><li>Invoices captured from email</li><li>Cash, runway and who owes you</li><li>VAT, corporate tax, e-invoicing</li></ul></div>
+      <div class="card"><span class="lbl">Decisions</span><h3>"Can I afford it?"</h3><ul><li>Test a hire, purchase or loan first</li><li>Bank-ready funding summary</li></ul></div>
+      <div class="card"><span class="lbl">Guardrails</span><h3>Founder stays in control</h3><ul><li>Founder approves every important action</li><li>Licensed professionals review filings</li><li>Rules engine, not AI guesses, for tax</li></ul></div>
+    </div>
+  </div>
+
+  <div class="sec"><div class="sech"><span class="n">03</span><h2>AED 1.4B market, starting with 25,000 Ajman businesses</h2></div>
+    <div class="panel pb mkt">
+      <svg viewBox="0 0 300 300" role="img" aria-label="TAM, SAM and SOM circles">
+        <circle cx="150" cy="150" r="145" fill="#0D2C5A"/><circle cx="150" cy="185" r="100" fill="#1670B5"/><circle cx="150" cy="225" r="58" fill="#05A97C"/>
+        <text x="150" y="52" text-anchor="middle" fill="#fff" font-family="IBM Plex Mono" font-size="12" data-en="TAM" data-ar="السوق الكلي">TAM</text><text x="150" y="80" text-anchor="middle" fill="#fff" font-family="Bricolage Grotesque" font-weight="800" font-size="28" data-en="AED 1.4B" data-ar="1.4 مليار درهم">AED 1.4B</text>
+        <text x="150" y="122" text-anchor="middle" fill="#fff" font-family="IBM Plex Mono" font-size="12" data-en="SAM" data-ar="السوق المتاح">SAM</text><text x="150" y="148" text-anchor="middle" fill="#fff" font-family="Bricolage Grotesque" font-weight="800" font-size="24" data-en="AED 27M" data-ar="27 مليون درهم">AED 27M</text>
+        <text x="150" y="214" text-anchor="middle" fill="#fff" font-family="IBM Plex Mono" font-size="12" data-en="SOM" data-ar="الحصة الممكنة">SOM</text><text x="150" y="240" text-anchor="middle" fill="#fff" font-family="Bricolage Grotesque" font-weight="800" font-size="22" data-en="AED 2.7M" data-ar="2.7 مليون درهم">AED 2.7M</text>
+      </svg>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div class="card"><h3>TAM · AED 1.4B a year</h3><p>Every UAE SME paying for an AI CFO: ~1.33M SMEs (about 95% of 1.4M companies) × AED 1,080 a year.</p></div>
+        <div class="card"><h3>SAM · AED 27M a year</h3><p>Ajman micro and small businesses with no finance team: ~25,000 of 41,603 active DED licences (Q1 2026), a 60% fit.</p></div>
+        <div class="card"><h3>SOM · AED 2.7M a year by Year 2</h3><p>Year 1: ~1,000 paying founders (AED 1.1M). Year 2: ~2,500, 10% of SAM. Top-down targets; the base-case plan below is more conservative.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec"><div class="sech"><span class="n">04</span><h2>Freemium plans, with revenue that grows per founder</h2></div>
+    <div class="g4">
+      <div class="card tier"><span class="lbl">Free</span><div class="price">AED 0</div><p>Before launch</p><ul><li>"Start a business" tab</li><li>Basic expense tracking</li><li>Limited "Ask the CFO"</li></ul></div>
+      <div class="card tier"><span class="lbl">Starter</span><div class="price">AED 49<small> / month</small></div><p>AED 490 a year</p><ul><li>Email invoice capture</li><li>Cash and runway dashboard</li><li>Tax tracker and reminders</li></ul></div>
+      <div class="card tier pro"><span class="lbl">Pro</span><div class="price">AED 149<small> / month</small></div><p>AED 1,490 a year</p><ul><li>"Can I afford it?" simulator</li><li>CFO reports and funding summary</li><li>Bank links (Phase 2, licensed partner)</li></ul></div>
+      <div class="card"><span class="lbl">On top</span><h3>More revenue as founders grow</h3><ul><li>Launch report AED 199 · VAT registration AED 299 · Tax return AED 499</li><li>Referrals paid by partners</li><li>B2B: setup fee + ~AED 25 per business a month</li><li>E-invoicing revenue share from July 2027</li></ul></div>
+    </div>
+    <p class="src" style="margin:0">14-day free trial · annual plans get 2 months free · prices to be tested in the pilot</p>
+  </div>
+
+  <div class="sec"><div class="sech"><span class="n">05</span><h2>Others record. We guide.</h2></div>
+    <div class="panel tablewrap"><table>
+      <thead><tr><th>Alternative</th><th>Before launch</th><th>Everyday decisions</th><th>UAE tax tracking</th><th class="num">Price a month</th></tr></thead>
+      <tbody>
+        <tr><td>Accounting software<span class="s">Wafeq, Zoho Books, QuickBooks</span></td><td class="no">—</td><td class="no">—</td><td class="yes">Yes</td><td class="num">Free–AED 77</td></tr>
+        <tr><td>AI tax and accounting<span class="s">Finanshels, Osome</span></td><td style="color:var(--warn);font-weight:600">Setup only</td><td class="no">—</td><td class="yes">Yes</td><td class="num">from ~AED 667</td></tr>
+        <tr><td>AI finance assistants<span class="s">Metric, Mazeed</span></td><td class="no">—</td><td class="yes">Yes</td><td class="no">—</td><td class="num">Not public</td></tr>
+        <tr><td>Spend management<span class="s">Qashio</span></td><td class="no">—</td><td class="no">—</td><td class="no">—</td><td class="num">Not public</td></tr>
+        <tr class="us"><td>HisabMate<span class="s">AI CFO for founders</span></td><td class="yes">Yes</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="num">Free, then AED 49–149</td></tr>
+      </tbody></table></div>
+    <p class="src" style="margin:0">Entry list prices, Nov 2026 (Zoho free plan under AED 200,000 revenue; Osome offers company setup). Part-time CFO support costs ~AED 5,000–25,000 a month.</p>
+  </div>
+
+  <div class="sec"><div class="sech"><span class="n">06</span><h2>From an Ajman MVP to a GCC-wide AI CFO</h2></div>
+    <div class="g3">
+      <div class="card"><span class="pill good">Phase 1 · this round</span><h3>MVP</h3><ul><li>Email invoice capture</li><li>Dashboard and tax tracker</li><li>"Ask the CFO" chat and decision simulator</li><li>"Start a business" tab</li></ul></div>
+      <div class="card"><span class="pill info">Phase 2</span><h3>Smarter automation</h3><ul><li>Cash-flow forecasting, WhatsApp and email alerts</li><li>AI payment chasing</li><li>QuickBooks and Zoho import</li><li>Open Finance bank links</li></ul></div>
+      <div class="card"><span class="pill warn">Phase 3</span><h3>Connected ecosystem</h3><ul><li>E-invoicing via an accredited provider</li><li>Funding guide and matching</li><li>Ajman services: Tawreed, AjmanPay</li><li>Accountant marketplace</li></ul></div>
+    </div>
+    <p class="src" style="margin:0">Expansion: Ajman → rest of the UAE → GCC (KSA, Oman, Bahrain) → Egypt, Jordan.</p>
+  </div>
+
+  <div class="sec"><div class="sech"><span class="n">07</span><h2>Base case: AED 13.2M revenue by Year 5</h2></div>
+    <div class="rungrid" style="grid-template-columns:minmax(0,1fr) 320px">
+      <div class="panel"><div class="ph"><div><h2>Projected revenue by stream</h2><div class="sub">AED thousands, base case, pre-revenue today</div></div>
+        <div class="lgd"><span><i style="background:#0D2C5A"></i>Subscriptions</span><span><i style="background:#0995A2"></i>Services and referrals</span><span><i style="background:#05A97C"></i>Partners (B2B)</span></div></div>
+        <div class="pb chart" id="finChart"></div></div>
+      <div style="display:flex;flex-direction:column;gap:12px">
+        <div class="card"><span class="stat">300 → 12,000</span><p>paying subscribers, Year 1 to Year 5</p></div>
+        <div class="card"><span class="stat">~190%</span><p>revenue growth a year, Year 1 to Year 5</p></div>
+        <div class="card"><span class="stat">75%</span><p>gross margin target</p></div>
+        <div class="card"><span class="stat">~AED 79</span><p>blended revenue per subscriber a month (70/30 Starter/Pro)</p></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="sec"><div class="sech"><span class="n">08</span><h2>The team</h2></div>
+    <div class="g3 team">
+      <div class="card"><div style="display:flex;gap:12px;align-items:center"><div class="av" style="background:#0D2C5A">NF</div><div><h3>Nadine Fayad</h3><span class="lbl">Team leader · Product and Design</span></div></div><p>Turns the idea into a product: research with founders, UX, the prototype and testing.</p></div>
+      <div class="card"><div style="display:flex;gap:12px;align-items:center"><div class="av" style="background:#0995A2">BH</div><div><h3>Bibi Hashimi</h3><span class="lbl">Technical Lead</span></div></div><p>Builds the product: invoice reading from email, the AI agent, chat and the UAE tax rules engine.</p></div>
+      <div class="card"><div style="display:flex;gap:12px;align-items:center"><div class="av" style="background:#05A97C">JK</div><div><h3>Judy Kabalan</h3><span class="lbl">Business and Partnerships Lead</span></div></div><p>Takes it to market: finance and tax research, the Ajman pilot, university and partner outreach.</p></div>
+    </div>
+  </div>
+
+  <div class="sec" id="ask"><div class="sech"><span class="n">09</span><h2>The ask: USD 80,000 to build the MVP and prove founders pay</h2></div>
+    <div class="panel pb ask">
+      <div><span class="lbl">Pre-seed</span><div class="bignum" style="font-size:48px;margin:6px 0">USD 80,000</div><p style="margin:0;color:var(--ink-2)">≈ AED 294,000. Funds the first working version and a 12-month pilot with Ajman founders. Today: working prototype, pre-revenue.</p></div>
+      <div class="chart" id="donut"></div>
+      <ol class="steps"><li><div><b>First working version</b><span>Email capture, dashboard, tax tracker, simulator and multilingual chat</span></div></li><li><div><b>A pilot with 50–100 Ajman founders</b><span>Run by the team, starting with universities</span></div></li><li><div><b>Real pricing, conversion and churn data</b><span>To raise a seed round</span></div></li></ol>
+    </div>
+  </div>
+
+  <div class="panel pb sources">
+    <b style="color:var(--ink);font-size:13px">Sources (checked 21 Nov 2026)</b>
+    <span>Bank credit: <a href="https://gulfnews.com/business/why-uae-start-ups-struggle-to-get-banked-experts-point-to-key-gaps-1.500598218">Gulf News, Ajman Free Zone panel, Jul 2026</a> · CT penalty: <a href="https://mof.gov.ae/aed10000-penalty-for-late-corporate-tax-registration">Ministry of Finance</a> · E-invoicing: <a href="https://www.zawya.com/en/economy/uae-fta-sets-2027-e-invoicing-deadlines-based-on-business-revenues-1439068">FTA via Zawya</a> · Small Business Relief to 2029: <a href="https://mof.gov.ae/en/news/ministry-of-finance-announces-extension-of-small-business-relief-for-corporate-tax-purposes-until-31-december-2029/">Ministry of Finance</a></span>
+    <span>Companies and SMEs: <a href="https://www.wam.ae/en/article/by3wpx3-more-than-14-million-companies-operating-uae">WAM</a>, <a href="https://gulfnews.com/business/markets/uae-small-business-licences-jump-over-900-in-two-decades-1.500664805">Gulf News</a> · Micro-enterprises: <a href="https://cairoscene.com/Business/Microenterprises-Make-Up-82-of-UAE-s-Business-Landscape">MoF report</a> · Ajman licences: <a href="https://www.wam.ae/en/article/bzqumt5-ajman-ded-issues-1617-new-licences-renews-8777">WAM, Q1 2026</a> · Ajman Chamber: <a href="https://www.wam.ae/en/article/bywhj19-ajman-chamber-records-significant-growth">WAM</a> · Excel use: <a href="https://focus.hidubai.com/new-fortis-research-finds-64-of-uae-smes-still-rely-on-excel-to-manage-core-operations/">Fortis (130+ SMEs)</a></span>
+    <span>Prices: <a href="https://help.wafeq.com/hc/en-ae/articles/22187364508700-What-are-your-pricing-plans-and-available-packages">Wafeq</a>, <a href="https://osome.com/ae/guides/best-bookkeeping-software-for-small-business/">Osome</a>, <a href="https://pages.wafeq.com/en-ae/wafeq-vs-zoho">Zoho Books via Wafeq</a></span>
+  </div>
+</section>
+
+<footer><span>HisabMate · Ajman, United Arab Emirates · Nadine Fayad · Judy Kabalan · Bibi Hashimi</span><span>Ajman University x DoF Challenge Bootcamp · Prototype with sample data for "Sara's Bakes"</span></footer>
+</div>
+<div class="toast" id="toast" style="opacity:0" role="status"></div>
+
+<script>
+(function(){
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const fmt=n=>Math.round(n).toLocaleString('en-US');
+const CHECKED='checked 21 Nov 2026';
+let lang='en';
+
+/* ---------- i18n: English and Arabic ---------- */
+const AR={
+"The AI CFO for UAE founders":"المدير المالي الذكي لروّاد الأعمال في الإمارات",
+"Run my business":"إدارة عملي","Start a business":"ابدأ مشروعًا","For investors":"للمستثمرين",
+"Prototype · sample data":"نموذج أولي · بيانات تجريبية",
+"Good morning, Sara":"صباح الخير يا سارة",
+"Sara's Bakes, a home bakery in Ajman. HisabMate read 14 new documents from your email this week. Cash fell this month, one customer is late, and your sales are close to the VAT threshold.":"مخبوزات سارة، مخبز منزلي في عجمان. قرأ HisabMate هذا الأسبوع 14 مستندًا جديدًا من بريدك. انخفض النقد هذا الشهر، وتأخر عميل واحد في الدفع، ومبيعاتك تقترب من حد التسجيل في ضريبة القيمة المضافة.",
+"Email · read-only":"البريد · قراءة فقط","Disconnect email":"فصل البريد",
+"Cash today":"النقد اليوم","AED":"درهم","▼ 18.3% vs last month":"▼ 18.3% عن الشهر الماضي",
+"Runway":"مدة التشغيل","months":"أشهر","Target: 6+ months":"الهدف: 6 أشهر أو أكثر",
+"Sales (Nov)":"المبيعات (نوفمبر)","k":" ألف","AED, from 31 invoices":"درهم، من 31 فاتورة",
+"Costs (Nov)":"التكاليف (نوفمبر)","AED, incl. new mixer":"درهم، تشمل خلاطًا جديدًا",
+"Net (Nov)":"الصافي (نوفمبر)","AED per month burn":"درهم حرق شهري",
+"Owed to you":"مستحق لك","1 invoice 32 days late":"فاتورة واحدة متأخرة 32 يومًا",
+"Cash and runway":"النقد ومدة التشغيل","Month-end cash, with a forecast if nothing changes":"النقد في نهاية كل شهر، مع توقّع إذا لم يتغيّر شيء",
+"Actual":"فعلي","Forecast":"متوقّع","3-month safety line":"خط أمان 3 أشهر",
+"Invoices found in your email":"فواتير وُجدت في بريدك",
+"Read automatically: supplier, date, VAT and total. Unclear items wait for you.":"تُقرأ تلقائيًا: المورّد والتاريخ والضريبة والإجمالي. البنود غير الواضحة تنتظر مراجعتك.",
+"Supplier":"المورّد","Date":"التاريخ","VAT":"الضريبة","Total (AED)":"الإجمالي (درهم)","Status":"الحالة",
+"Tax and compliance tracker":"متابعة الضرائب والامتثال",
+"Fixed UAE rules engine. Every rule shows its source and the date it was checked.":"محرّك قواعد إماراتي ثابت. كل قاعدة تُظهر مصدرها وتاريخ التحقق منها.",
+"Approvals":"الموافقات","Ask the CFO":"اسأل المدير المالي","Can I afford it?":"هل أستطيع تحمّله؟",
+"Agent tools: numbers · invoices · tax rules · simulator · drafts":"أدوات الوكيل: الأرقام · الفواتير · قواعد الضرائب · المحاكي · المسودات",
+"Ask":"اسأل","Stop":"إيقاف",
+"Buy something":"شراء شيء","Hire someone":"توظيف شخص","Take a loan":"أخذ قرض",
+"One-off cost (a second oven)":"تكلفة لمرة واحدة (فرن ثانٍ)","Monthly salary and costs":"الراتب والتكاليف الشهرية",
+"Loan amount":"مبلغ القرض","Yearly rate":"الفائدة السنوية","Repay over":"مدة السداد",
+"Assume Café Mocha Hub pays its AED 8,400 first":"افترض أن كافيه موكا هب يدفع 8,400 درهم أولًا",
+"Runway now":"المدة الآن","After this":"بعد القرار",
+"Uses your Nov numbers: cash AED 42,300, net burn AED 10,100 a month. Runway = cash ÷ monthly burn.":"يستخدم أرقام نوفمبر: نقد 42,300 درهم، وحرق صافٍ 10,100 درهم شهريًا. مدة التشغيل = النقد ÷ الحرق الشهري.",
+"Should I start? Check the idea before you pay for a licence":"هل أبدأ؟ افحص الفكرة قبل أن تدفع ثمن الرخصة",
+"The free \"Start a business\" tab gives an honest viability check, the true setup cost and a step-by-step guide. When you launch, your profile moves to \"Run my business\".":"تبويب «ابدأ مشروعًا» المجاني يقدّم فحص جدوى صادقًا، والتكلفة الحقيقية للتأسيس، ودليلًا خطوة بخطوة. عند الإطلاق ينتقل ملفك إلى «إدارة عملي».",
+"Free tab":"تبويب مجاني","Your idea":"فكرتك","Activity":"النشاط",
+"Home bakery":"مخبز منزلي","Online shop":"متجر إلكتروني","Beauty salon":"صالون تجميل","Consulting":"استشارات",
+"Visas needed":"التأشيرات المطلوبة","Expected monthly sales":"المبيعات الشهرية المتوقعة","Expected monthly costs":"التكاليف الشهرية المتوقعة",
+"Setup costs here are illustrative sample figures for the prototype, not official Ajman DED fees.":"تكاليف التأسيس هنا أرقام توضيحية للنموذج الأولي، وليست رسومًا رسمية لدائرة التنمية الاقتصادية في عجمان.",
+"Viability check":"فحص الجدوى","Step-by-step setup guide":"دليل التأسيس خطوة بخطوة",
+"I've launched: move to Run my business":"أطلقت مشروعي: انتقل إلى «إدارة عملي»",
+"Pre-seed · Fintech · Ajman, UAE":"ما قبل البذرة · تقنية مالية · عجمان، الإمارات",
+"Let AI do the checking, so founders can do the building.":"دع الذكاء الاصطناعي يتولّى التدقيق، ليتفرّغ المؤسسون للبناء.",
+"HisabMate is an AI CFO for first-time founders and small businesses in Ajman and the UAE: one app from \"should I start?\" to funding, in Arabic and English.":"HisabMate مدير مالي ذكي لروّاد الأعمال الجدد والشركات الصغيرة في عجمان والإمارات: تطبيق واحد من «هل أبدأ؟» حتى التمويل، بالعربية والإنجليزية.",
+"See the prototype":"شاهد النموذج الأولي","Raising USD 80,000":"نجمع 80,000 دولار",
+"of registered UAE companies get bank credit each year":"من الشركات المسجّلة في الإمارات تحصل على تمويل مصرفي سنويًا",
+"fine for late corporate tax registration":"غرامة التأخر في التسجيل لضريبة الشركات",
+"1 Jul 2027":"1 يوليو 2027",
+"e-invoicing mandatory for businesses under AED 50M revenue":"الفوترة الإلكترونية إلزامية للشركات التي تقل إيراداتها عن 50 مليون درهم",
+"of UAE companies are micro-enterprises":"من شركات الإمارات مؤسسات متناهية الصغر",
+"Most founders can't afford a CFO, so they run their business blind":"معظم المؤسسين لا يستطيعون تحمّل تكلفة مدير مالي، فيديرون أعمالهم دون رؤية",
+"No guidance":"لا توجيه",
+"Hiring, loans and pricing decided on gut feeling. Setup costs for licences, visas and working capital get underestimated.":"قرارات التوظيف والقروض والتسعير تُتخذ بالحدس، وتُقدَّر تكاليف الرخص والتأشيرات ورأس المال العامل بأقل من حقيقتها.",
+"Scattered records":"سجلات مبعثرة",
+"Invoices sit across email, WhatsApp and paper. VAT, corporate tax, Small Business Relief and e-invoicing deadlines get missed.":"الفواتير موزعة بين البريد وواتساب والورق، وتفوت مواعيد ضريبة القيمة المضافة وضريبة الشركات وإعفاء الأعمال الصغيرة والفوترة الإلكترونية.",
+"No early warning":"لا إنذار مبكر",
+"Cash gaps and late payers show up too late. Weak records mean bank funding is rejected or delayed.":"تظهر فجوات النقد والعملاء المتأخرون بعد فوات الأوان، والسجلات الضعيفة تعني رفض التمويل المصرفي أو تأخيره.",
+"One AI CFO, two tabs, one journey":"مدير مالي ذكي واحد، تبويبان، رحلة واحدة",
+"Before launch · free":"قبل الإطلاق · مجانًا","Honest viability check":"فحص جدوى صادق","True setup cost":"التكلفة الحقيقية للتأسيس","Step-by-step guide":"دليل خطوة بخطوة",
+"After launch · subscription":"بعد الإطلاق · اشتراك","Invoices captured from email":"التقاط الفواتير من البريد","Cash, runway and who owes you":"النقد ومدة التشغيل ومن يدين لك","VAT, corporate tax, e-invoicing":"ضريبة القيمة المضافة وضريبة الشركات والفوترة الإلكترونية",
+"Decisions":"القرارات","\"Can I afford it?\"":"«هل أستطيع تحمّله؟»","Test a hire, purchase or loan first":"اختبر التوظيف أو الشراء أو القرض أولًا","Bank-ready funding summary":"ملخص تمويل جاهز للبنك",
+"Guardrails":"ضوابط","Founder stays in control":"المؤسس يبقى صاحب القرار","Founder approves every important action":"المؤسس يوافق على كل إجراء مهم","Licensed professionals review filings":"مختصون مرخّصون يراجعون الإقرارات","Rules engine, not AI guesses, for tax":"محرّك قواعد للضرائب، لا تخمينات الذكاء الاصطناعي",
+"AED 1.4B market, starting with 25,000 Ajman businesses":"سوق بقيمة 1.4 مليار درهم، نبدأ بـ 25,000 منشأة في عجمان",
+"TAM · AED 1.4B a year":"السوق الكلي · 1.4 مليار درهم سنويًا",
+"Every UAE SME paying for an AI CFO: ~1.33M SMEs (about 95% of 1.4M companies) × AED 1,080 a year.":"كل الشركات الصغيرة والمتوسطة في الإمارات تدفع لمدير مالي ذكي: نحو 1.33 مليون منشأة (قرابة 95% من 1.4 مليون شركة) × 1,080 درهمًا سنويًا.",
+"SAM · AED 27M a year":"السوق المتاح · 27 مليون درهم سنويًا",
+"Ajman micro and small businesses with no finance team: ~25,000 of 41,603 active DED licences (Q1 2026), a 60% fit.":"المنشآت الصغيرة ومتناهية الصغر في عجمان بلا فريق مالي: نحو 25,000 من 41,603 رخصة نشطة (الربع الأول 2026)، بنسبة ملاءمة 60%.",
+"SOM · AED 2.7M a year by Year 2":"الحصة الممكنة · 2.7 مليون درهم سنويًا بحلول السنة الثانية",
+"Year 1: ~1,000 paying founders (AED 1.1M). Year 2: ~2,500, 10% of SAM. Top-down targets; the base-case plan below is more conservative.":"السنة 1: نحو 1,000 مؤسس مشترك (1.1 مليون درهم). السنة 2: نحو 2,500، أي 10% من السوق المتاح. أهداف تقديرية؛ والخطة الأساسية أدناه أكثر تحفظًا.",
+"Freemium plans, with revenue that grows per founder":"خطط مجانية ومدفوعة، وإيرادات تنمو مع كل مؤسس",
+"Free":"مجاني","Before launch":"قبل الإطلاق","\"Start a business\" tab":"تبويب «ابدأ مشروعًا»","Basic expense tracking":"تتبع أساسي للمصروفات","Limited \"Ask the CFO\"":"«اسأل المدير المالي» بشكل محدود",
+"Starter":"المبتدئ","/ month":"/ شهريًا","AED 490 a year":"490 درهمًا سنويًا","Email invoice capture":"التقاط الفواتير من البريد","Cash and runway dashboard":"لوحة النقد ومدة التشغيل","Tax tracker and reminders":"متابعة الضرائب والتذكيرات",
+"Pro":"الاحترافي","AED 1,490 a year":"1,490 درهمًا سنويًا","\"Can I afford it?\" simulator":"محاكي «هل أستطيع تحمّله؟»","CFO reports and funding summary":"تقارير المدير المالي وملخص التمويل","Bank links (Phase 2, licensed partner)":"ربط البنوك (المرحلة 2، عبر شريك مرخّص)",
+"On top":"إضافةً إلى ذلك","More revenue as founders grow":"إيرادات أكثر مع نمو المؤسسين",
+"Launch report AED 199 · VAT registration AED 299 · Tax return AED 499":"تقرير الإطلاق 199 درهمًا · التسجيل الضريبي 299 درهمًا · الإقرار الضريبي 499 درهمًا",
+"Referrals paid by partners":"إحالات يدفعها الشركاء","B2B: setup fee + ~AED 25 per business a month":"للشركات: رسوم إعداد + نحو 25 درهمًا لكل منشأة شهريًا","E-invoicing revenue share from July 2027":"حصة من إيرادات الفوترة الإلكترونية من يوليو 2027",
+"14-day free trial · annual plans get 2 months free · prices to be tested in the pilot":"تجربة مجانية 14 يومًا · الخطط السنوية تمنح شهرين مجانًا · تُختبر الأسعار في التجربة",
+"Others record. We guide.":"غيرنا يسجّل. نحن نوجّه.",
+"Alternative":"البديل","Everyday decisions":"القرارات اليومية","UAE tax tracking":"متابعة الضرائب الإماراتية","Price a month":"السعر شهريًا",
+"Accounting software":"برامج المحاسبة","Yes":"نعم","Free–AED 77":"مجاني–77 درهمًا",
+"AI tax and accounting":"ضرائب ومحاسبة بالذكاء الاصطناعي","Setup only":"التأسيس فقط","from ~AED 667":"من نحو 667 درهمًا",
+"AI finance assistants":"مساعدون ماليون بالذكاء الاصطناعي","Not public":"غير معلن","Spend management":"إدارة الإنفاق",
+"AI CFO for founders":"مدير مالي ذكي للمؤسسين","Free, then AED 49–149":"مجاني، ثم 49–149 درهمًا",
+"Entry list prices, Nov 2026 (Zoho free plan under AED 200,000 revenue; Osome offers company setup). Part-time CFO support costs ~AED 5,000–25,000 a month.":"أسعار الخطط الأساسية المعلنة، نوفمبر 2026 (خطة Zoho المجانية للإيرادات دون 200,000 درهم؛ وتقدّم Osome خدمة تأسيس الشركات). دعم المدير المالي بدوام جزئي يكلّف نحو 5,000–25,000 درهم شهريًا.",
+"From an Ajman MVP to a GCC-wide AI CFO":"من نسخة أولى في عجمان إلى مدير مالي ذكي على مستوى الخليج",
+"Phase 1 · this round":"المرحلة 1 · هذه الجولة","MVP":"النسخة الأولى","Dashboard and tax tracker":"اللوحة ومتابعة الضرائب","\"Ask the CFO\" chat and decision simulator":"محادثة «اسأل المدير المالي» ومحاكي القرارات",
+"Phase 2":"المرحلة 2","Smarter automation":"أتمتة أذكى","Cash-flow forecasting, WhatsApp and email alerts":"توقّع التدفق النقدي، وتنبيهات واتساب والبريد","AI payment chasing":"متابعة المدفوعات بالذكاء الاصطناعي","QuickBooks and Zoho import":"الاستيراد من QuickBooks وZoho","Open Finance bank links":"ربط البنوك عبر التمويل المفتوح",
+"Phase 3":"المرحلة 3","Connected ecosystem":"منظومة متكاملة","E-invoicing via an accredited provider":"فوترة إلكترونية عبر مزوّد معتمد","Funding guide and matching":"دليل التمويل والمطابقة","Ajman services: Tawreed, AjmanPay":"خدمات عجمان: توريد، وعجمان باي","Accountant marketplace":"سوق المحاسبين",
+"Expansion: Ajman → rest of the UAE → GCC (KSA, Oman, Bahrain) → Egypt, Jordan.":"التوسع: عجمان ← بقية الإمارات ← الخليج (السعودية، عُمان، البحرين) ← مصر والأردن.",
+"Base case: AED 13.2M revenue by Year 5":"السيناريو الأساسي: 13.2 مليون درهم إيرادات بحلول السنة 5",
+"Projected revenue by stream":"الإيرادات المتوقعة حسب المصدر","AED thousands, base case, pre-revenue today":"بآلاف الدراهم، السيناريو الأساسي، لا إيرادات حتى اليوم",
+"Subscriptions":"الاشتراكات","Services and referrals":"الخدمات والإحالات","Partners (B2B)":"الشركاء (للشركات)",
+"paying subscribers, Year 1 to Year 5":"مشترك مدفوع، من السنة 1 إلى السنة 5","revenue growth a year, Year 1 to Year 5":"نمو سنوي في الإيرادات، من السنة 1 إلى السنة 5","gross margin target":"هامش الربح الإجمالي المستهدف",
+"~AED 79":"نحو 79 درهمًا","blended revenue per subscriber a month (70/30 Starter/Pro)":"متوسط الإيراد لكل مشترك شهريًا (70/30 المبتدئ/الاحترافي)",
+"The team":"الفريق","Nadine Fayad":"نادين فياض","Judy Kabalan":"جودي قبلان","Bibi Hashimi":"بيبي هاشمي",
+"Team leader · Product and Design":"قائدة الفريق · المنتج والتصميم",
+"Turns the idea into a product: research with founders, UX, the prototype and testing.":"تحوّل الفكرة إلى منتج: البحث مع المؤسسين، وتجربة المستخدم، والنموذج الأولي والاختبار.",
+"Technical Lead":"القائدة التقنية",
+"Builds the product: invoice reading from email, the AI agent, chat and the UAE tax rules engine.":"تبني المنتج: قراءة الفواتير من البريد، ووكيل الذكاء الاصطناعي، والمحادثة، ومحرّك قواعد الضرائب الإماراتية.",
+"Business and Partnerships Lead":"قائدة الأعمال والشراكات",
+"Takes it to market: finance and tax research, the Ajman pilot, university and partner outreach.":"تأخذه إلى السوق: البحث المالي والضريبي، وتجربة عجمان، والتواصل مع الجامعات والشركاء.",
+"The ask: USD 80,000 to build the MVP and prove founders pay":"الطلب: 80,000 دولار لبناء النسخة الأولى وإثبات أن المؤسسين يدفعون",
+"Pre-seed":"ما قبل البذرة","USD 80,000":"80,000 دولار",
+"≈ AED 294,000. Funds the first working version and a 12-month pilot with Ajman founders. Today: working prototype, pre-revenue.":"≈ 294,000 درهم. تموّل أول نسخة عاملة وتجربة لمدة 12 شهرًا مع مؤسسين في عجمان. اليوم: نموذج أولي يعمل، دون إيرادات.",
+"First working version":"أول نسخة عاملة","Email capture, dashboard, tax tracker, simulator and multilingual chat":"التقاط البريد، واللوحة، ومتابعة الضرائب، والمحاكي، ومحادثة متعددة اللغات",
+"A pilot with 50–100 Ajman founders":"تجربة مع 50–100 مؤسس في عجمان","Run by the team, starting with universities":"يديرها الفريق، بدءًا من الجامعات",
+"Real pricing, conversion and churn data":"بيانات حقيقية عن التسعير والتحويل والإلغاء","To raise a seed round":"لجمع جولة البذرة",
+"Sources (checked 21 Nov 2026)":"المصادر (تم التحقق في 21 نوفمبر 2026)",
+"Bank credit:":"التمويل المصرفي:","· CT penalty:":"· غرامة ضريبة الشركات:","· E-invoicing:":"· الفوترة الإلكترونية:","· Small Business Relief to 2029:":"· إعفاء الأعمال الصغيرة حتى 2029:",
+"Companies and SMEs:":"الشركات والمنشآت الصغيرة والمتوسطة:","· Micro-enterprises:":"· المؤسسات متناهية الصغر:","· Ajman licences:":"· رخص عجمان:","· Ajman Chamber:":"· غرفة عجمان:","· Excel use:":"· استخدام Excel:","Prices:":"الأسعار:",
+"Ministry of Finance":"وزارة المالية","MoF report":"تقرير وزارة المالية","WAM, Q1 2026":"وام، الربع الأول 2026","WAM":"وام","Gulf News, Ajman Free Zone panel, Jul 2026":"Gulf News، جلسة المنطقة الحرة بعجمان، يوليو 2026","FTA via Zawya":"الهيئة الاتحادية للضرائب عبر Zawya","Fortis (130+ SMEs)":"Fortis (أكثر من 130 منشأة)","Zoho Books via Wafeq":"Zoho Books عبر Wafeq",
+"HisabMate · Ajman, United Arab Emirates · Nadine Fayad · Judy Kabalan · Bibi Hashimi":"HisabMate · عجمان، الإمارات العربية المتحدة · نادين فياض · جودي قبلان · بيبي هاشمي",
+"Ajman University x DoF Challenge Bootcamp · Prototype with sample data for \"Sara's Bakes\"":"جامعة عجمان × معسكر تحدي دائرة المالية · نموذج أولي ببيانات تجريبية لـ«مخبوزات سارة»",
+"Connecting…":"جارٍ الاتصال…","AED 10,000":"10,000 درهم","AED 0":"0 درهم","AED 49":"49 درهم","AED 149":"149 درهم","AED 6,500":"6,500 درهم","AED 4,000":"4,000 درهم","AED 30,000":"30,000 درهم","AED 14,000":"14,000 درهم","AED 9,500":"9,500 درهم","24 months":"24 شهرًا"
+};
+
+const L=(en,ar)=>lang==='ar'?ar:en;
+const tr=t=>(lang==='ar'&&AR[t])?AR[t]:t;
+const aed=n=>L('AED '+fmt(n), fmt(n)+' درهم');
+const mon=n=>L(n+' months', n+' أشهر');
+const MONTHS_AR={Jan:'يناير',Feb:'فبراير',Mar:'مارس',Apr:'أبريل',May:'مايو',Jun:'يونيو',Jul:'يوليو',Aug:'أغسطس',Sep:'سبتمبر',Oct:'أكتوبر',Nov:'نوفمبر',Dec:'ديسمبر'};
+const dt=d=>lang==='ar'?d.replace(/[A-Z][a-z]{2}/,m=>MONTHS_AR[m]||m):d;
+/* static text: remember each English text node once, swap on language change */
+const ORIG=new Map();
+(function collect(){
+  const w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,{acceptNode:n=>{
+    const p=n.parentElement; if(!p||p.closest('script,style,svg,[data-count],#invRows,#taxCards,#approvals,#msgs,#sugg,#verdict,#costList,#steps,#simChart,#cashChart,#finChart,#donut')) return NodeFilter.FILTER_REJECT;
+    return /[A-Za-z]/.test(n.nodeValue)?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT;}});
+  let n; while((n=w.nextNode())) ORIG.set(n,n.nodeValue);
+})();
+function renderAll(){ $$('svg [data-en]').forEach(t=>t.textContent=L(t.dataset.en,t.dataset.ar));invRows(); taxCards(); renderApprovals(); startCalc(); drawCash(); simulate(); drawFin(); drawDonut(); chatChrome();}
+function setLang(l){
+  lang=l; const d=document.documentElement; d.lang=l; d.dir=(l==='ar')?'rtl':'ltr';
+  ORIG.forEach((en,node)=>{const k=en.replace(/\s+/g,' ').trim(); const lead=en.match(/^\s*/)[0], trail=en.match(/\s*$/)[0];
+    node.nodeValue=(l==='ar'&&AR[k])?lead+AR[k]+trail:en;});
+  $('#chatIn').placeholder=L('Ask your AI CFO anything about your money','اسأل مديرك المالي الذكي أي شيء عن أموالك');
+  $$('.seg [data-lang]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.lang===l));
+  try{localStorage.setItem('hm-lang',l)}catch(e){}
+  renderAll();
+}
+$$('.seg [data-lang]').forEach(b=>b.addEventListener('click',()=>setLang(b.dataset.lang)));
+
+/* ---------- theme ---------- */
+$('#themeBtn').addEventListener('click',()=>{
+  const r=document.documentElement, cur=r.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+  r.dataset.theme=cur==='dark'?'light':'dark'; try{localStorage.setItem('hm-theme',r.dataset.theme)}catch(e){}
+});
+try{const t=localStorage.getItem('hm-theme'); if(t) document.documentElement.dataset.theme=t;}catch(e){}
+
+/* ---------- toast ---------- */
+let tt; function toast(msg){const t=$('#toast'); t.textContent=msg; t.style.opacity=1; clearTimeout(tt); tt=setTimeout(()=>t.style.opacity=0,2600);}
+
+/* ---------- routing ---------- */
+function route(){
+  const v=(location.hash||'#run').slice(1); const ok=['run','start','investors'].includes(v)?v:(v==='ask'?'investors':'run');
+  $$('.view').forEach(s=>s.hidden=s.id!=='view-'+ok);
+  $$('nav.tabs a').forEach(a=>{if(a.dataset.view===ok)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
+  if(ok==='run') countUp();
+  if(v==='ask') setTimeout(()=>$('#ask').scrollIntoView({behavior:'smooth'}),50); else window.scrollTo(0,0);
+}
+window.addEventListener('hashchange',route);
+
+/* ---------- count-up numbers ---------- */
+function countUp(){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  $$('[data-count]').forEach(el=>{
+    const end=parseFloat(el.dataset.count), dec=+(el.dataset.dec||0), t0=performance.now(), dur=1100;
+    (function step(t){const p=Math.min(1,(t-t0)/dur), e=1-Math.pow(1-p,3), v=end*e;
+      el.textContent=dec?v.toFixed(dec):fmt(v); if(p<1) requestAnimationFrame(step);})(t0);
+  });
+}
+
+/* ---------- cash chart ---------- */
+const months=['Jun','Jul','Aug','Sep','Oct','Nov','Dec','Jan','Feb'];
+const cash=[71200,66000,60400,57900,51770,42300]; const fc=[42300,32200,22100,12000];
+function css(v){return getComputedStyle(document.documentElement).getPropertyValue(v).trim();}
+function drawCash(){
+  const W=760,H=250,PL=52,R=14,T=14,B=30, max=80000;
+  const x=i=>PL+i*(W-PL-R)/(months.length-1), y=v=>T+(1-v/max)*(H-T-B);
+  let g=''; [0,20000,40000,60000,80000].forEach(v=>{g+=`<line class="gl" x1="${PL}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}"/><text class="ax" x="${PL-8}" y="${y(v)+4}" text-anchor="end">${v/1000}k</text>`;});
+  months.forEach((m,i)=>g+=`<text class="ax" x="${x(i)}" y="${H-8}" text-anchor="middle">${lang==='ar'?MONTHS_AR[m]:m}</text>`);
+  const safe=30300; // 3 months of burn
+  g+=`<line x1="${PL}" x2="${W-R}" y1="${y(safe)}" y2="${y(safe)}" stroke="${css('--crit')}" stroke-dasharray="4 4" stroke-width="1.5"/>`;
+  const pa=cash.map((v,i)=>`${x(i)},${y(v)}`).join(' ');
+  g+=`<polygon points="${x(0)},${y(0)} ${pa} ${x(5)},${y(0)}" fill="${css('--accent')}" opacity=".12"/>`;
+  g+=`<polyline points="${pa}" fill="none" stroke="${css('--accent')}" stroke-width="3" stroke-linejoin="round"/>`;
+  g+=`<polyline points="${fc.map((v,i)=>`${x(i+5)},${y(v)}`).join(' ')}" fill="none" stroke="${css('--warn')}" stroke-width="2.5" stroke-dasharray="6 5"/>`;
+  g+=`<circle cx="${x(5)}" cy="${y(42300)}" r="6" fill="${css('--accent')}" stroke="${css('--panel')}" stroke-width="3"/>`;
+  g+=`<text x="${x(5)}" y="${y(42300)-14}" text-anchor="middle" font-family="IBM Plex Mono" font-size="12" font-weight="600" fill="${css('--ink')}">${aed(42300)}</text>`;
+  g+=`<text x="${W-R}" y="${y(safe)-6}" text-anchor="end" font-family="IBM Plex Mono" font-size="11" fill="${css('--crit')}">${L('below 3 months of costs by Jan','أقل من تكاليف 3 أشهر بحلول يناير')}</text>`;
+  $('#cashChart').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Cash fell from AED 71,200 in June to AED 42,300 in November; forecast AED 12,000 by February">${g}</svg>`;
+}
+
+/* ---------- invoices ---------- */
+const inv=[
+ {s:'Gulf Grain Traders',d:'16 Nov',vat:390,t:8190,st:'ok',via:'Email · PDF'},
+ {s:'Al Noor Packaging',d:'18 Nov',vat:210,t:4410,st:'ok',via:'Email · INV-2231'},
+ {s:'Al Noor Packaging',d:'18 Nov',vat:210,t:4410,st:'dup',via:'Photo · same INV-2231'},
+ {s:'Sweet Box Supplies',d:'14 Nov',vat:null,t:null,st:'review',via:'Photo · total unclear'},
+ {s:'Electricity and water',d:'12 Nov',vat:0,t:1260,st:'ok',via:'Email · bill'},
+ {s:'Café Mocha Hub',d:'20 Oct',vat:400,t:8400,st:'late',via:'Sales invoice · 32 days late'}
+];
+const VIA={'Email · PDF':'بريد · PDF','Email · INV-2231':'بريد · INV-2231','Photo · same INV-2231':'صورة · نفس INV-2231','Photo · total unclear':'صورة · الإجمالي غير واضح','Email · bill':'بريد · فاتورة','Sales invoice · 32 days late':'فاتورة مبيعات · متأخرة 32 يومًا','Photo · checked by you':'صورة · راجعتِها','Duplicate removed, counted once':'أُزيلت النسخة المكررة، تُحتسب مرة واحدة','Reminder sent · 32 days late':'أُرسل التذكير · متأخرة 32 يومًا'};
+function invRows(){
+  const pills={ok:['good',L('Captured','تم الالتقاط')],dup:['warn',L('Possible duplicate','نسخة مكررة محتملة')],review:['warn',L('Needs review','تحتاج مراجعة')],late:['crit',L('Customer late','العميل متأخر')],done:['good',L('Resolved','تمت المعالجة')]};
+  const nm=n=>n==='Electricity and water'?L(n,'الكهرباء والماء'):n;
+  $('#invRows').innerHTML=inv.map((r,i)=>`<tr><td><b>${nm(r.s)}</b><span class="s">${lang==='ar'?(VIA[r.via]||r.via):r.via}</span></td><td class="mono">${dt(r.d)}</td><td class="num">${r.vat==null?'—':fmt(r.vat)}</td><td class="num">${r.t==null?'?':fmt(r.t)}</td><td><span class="pill ${pills[r.st][0]}">${pills[r.st][1]}</span>${r.st==='review'?` <button class="btn sm" type="button" data-fix="${i}">${L('Enter total','أدخلي الإجمالي')}</button>`:''}${r.st==='dup'?` <button class="btn sm" type="button" data-drop="${i}">${L('Remove copy','إزالة النسخة')}</button>`:''}</td></tr>`).join('');
+  const n=inv.filter(r=>r.st==='review'||r.st==='dup').length; $('#invCount').textContent=n?L(`${n} need review`,`${n} تحتاج مراجعة`):L('All clear','لا شيء معلّق');
+  $('#invCount').className='pill '+(n?'info':'good');
+}
+$('#invRows').addEventListener('click',e=>{
+  const f=e.target.closest('[data-fix]'), d=e.target.closest('[data-drop]');
+  if(f){const r=inv[+f.dataset.fix]; r.t=2940; r.vat=140; r.st='done'; r.via='Photo · checked by you'; log(L('You confirmed','أكّدتِ'),L('Sweet Box Supplies total AED 2,940 (VAT 140)','إجمالي Sweet Box Supplies 2,940 درهم (الضريبة 140)')); toast(L('Invoice recorded: AED 2,940','سُجّلت الفاتورة: 2,940 درهم')); invRows();}
+  if(d){inv[+d.dataset.drop].st='done'; inv[+d.dataset.drop].via='Duplicate removed, counted once'; log(L('You approved','وافقتِ'),L('Removed duplicate INV-2231 from Al Noor Packaging','إزالة النسخة المكررة INV-2231 من Al Noor Packaging')); toast(L('Duplicate removed','أُزيلت النسخة المكررة')); invRows(); markAct('dup');}
+});
+
+/* ---------- tax tracker ---------- */
+function daysTo(dt){return Math.max(0,Math.ceil((new Date(dt)-new Date())/864e5));}
+function taxCards(){
+  const sales12=312000, pct=Math.round(sales12/375000*100), chk=L(CHECKED,'تم التحقق في 21 نوفمبر 2026');
+  $('#taxCards').innerHTML=`
+  <div class="taxc"><div style="display:flex;justify-content:space-between;gap:8px"><h3>${L('VAT registration','التسجيل في ضريبة القيمة المضافة')}</h3><span class="pill warn">${L(pct+'% of threshold',pct+'% من الحد')}</span></div>
+   <div class="bignum">${aed(sales12)}</div><div class="bar"><i style="width:${pct}%"></i></div>
+   <p>${L('Taxable sales in the last 12 months. Registration is required above AED 375,000 (voluntary from AED 187,500). At your pace you cross it in about 2 months.','المبيعات الخاضعة للضريبة في آخر 12 شهرًا. التسجيل إلزامي فوق 375,000 درهم (واختياري من 187,500 درهم). بوتيرتك الحالية ستتجاوزين الحد خلال شهرين تقريبًا.')}</p><span class="src">${L('Source: FTA VAT law','المصدر: قانون ضريبة القيمة المضافة، الهيئة الاتحادية للضرائب')} · ${chk}</span></div>
+  <div class="taxc"><div style="display:flex;justify-content:space-between;gap:8px"><h3>${L('Corporate tax','ضريبة الشركات')}</h3><span class="pill good">${L('Registered','مسجّلة')}</span></div>
+   <div class="bignum">0%</div>
+   <p>${L('Revenue is under AED 3M, so you can elect Small Business Relief in each return. It now applies to tax periods ending on or before 31 Dec 2029. FY2026 return due 30 Sep 2027.','الإيرادات أقل من 3 ملايين درهم، لذا يمكنك اختيار إعفاء الأعمال الصغيرة في كل إقرار. يسري الآن على الفترات الضريبية المنتهية في أو قبل 31 ديسمبر 2029. موعد إقرار 2026 هو 30 سبتمبر 2027.')}</p><span class="src">${L('Source: MoF Ministerial Decision 131 of 2026','المصدر: قرار وزارة المالية رقم 131 لسنة 2026')} · ${chk}</span></div>
+  <div class="taxc"><div style="display:flex;justify-content:space-between;gap:8px"><h3>${L('E-invoicing','الفوترة الإلكترونية')}</h3><span class="pill info">${L(daysTo('2027-07-01')+' days',daysTo('2027-07-01')+' يومًا')}</span></div>
+   <div class="bignum">${L('1 Jul 2027','1 يوليو 2027')}</div>
+   <p>${L(`Mandatory for businesses under AED 50M revenue. Appoint an accredited service provider by 31 Mar 2027 (${daysTo('2027-03-31')} days left).`,`إلزامية للشركات التي تقل إيراداتها عن 50 مليون درهم. عيّني مزوّد خدمة معتمدًا قبل 31 مارس 2027 (متبقٍ ${daysTo('2027-03-31')} يومًا).`)}</p><span class="src">${L('Source: MoF Ministerial Decision 244 of 2025, FTA','المصدر: قرار وزارة المالية رقم 244 لسنة 2025، الهيئة الاتحادية للضرائب')} · ${chk}</span></div>`;
+}
+
+/* ---------- approvals ---------- */
+const acts=[
+ {id:'mocha',sev:'crit',h:'Send a reminder to Café Mocha Hub',h_ar:'إرسال تذكير إلى كافيه موكا هب',p:'Invoice of AED 8,400 is 32 days late. Collecting it adds about 0.8 months of runway.',p_ar:'فاتورة بقيمة 8,400 درهم متأخرة 32 يومًا. تحصيلها يضيف نحو 0.8 شهر إلى مدة التشغيل.',draft:'Hi Omar,\nA friendly reminder that invoice SB-0418 for AED 8,400 (issued 20 Oct) is now overdue. Could you let me know when we can expect payment?\nThank you,\nSara, Sara\'s Bakes',draft_ar:'مرحبًا عمر،\nتذكير ودّي بأن الفاتورة SB-0418 بقيمة 8,400 درهم (صادرة في 20 أكتوبر) قد تأخر سدادها. هل يمكنك إخباري بموعد الدفع المتوقع؟\nشكرًا لك،\nسارة، مخبوزات سارة',btn:'Approve and send',btn_ar:'موافقة وإرسال',done:'Reminder sent to Café Mocha Hub',done_ar:'أُرسل التذكير إلى كافيه موكا هب'},
+ {id:'dup',sev:'warn',h:'Possible duplicate: Al Noor Packaging INV-2231',h_ar:'نسخة مكررة محتملة: Al Noor Packaging INV-2231',p:'The same invoice arrived by email and as a photo. HisabMate will count it once.',p_ar:'وصلت الفاتورة نفسها عبر البريد وكصورة. سيحتسبها HisabMate مرة واحدة.',btn:'Remove the copy',btn_ar:'إزالة النسخة',done:'Duplicate removed',done_ar:'أُزيلت النسخة المكررة'},
+ {id:'vat',sev:'warn',h:'Prepare for VAT registration',h_ar:'الاستعداد للتسجيل في ضريبة القيمة المضافة',p:'Sales are at 83% of the AED 375,000 threshold. Late registration carries an AED 10,000 penalty. HisabMate can prepare the documents for a licensed reviewer.',p_ar:'المبيعات عند 83% من حد 375,000 درهم. التأخر في التسجيل يترتب عليه غرامة 10,000 درهم. يمكن لـHisabMate تجهيز المستندات لمراجع مرخّص.',btn:'Start preparation',btn_ar:'بدء التجهيز',done:'VAT checklist added to your guide',done_ar:'أُضيفت قائمة مهام الضريبة إلى دليلك'}
+];
+const logs=[['HisabMate read','14 documents from email (read-only)','HisabMate قرأ','14 مستندًا من البريد (قراءة فقط)'],['HisabMate flagged','1 blurry receipt for your review','HisabMate نبّه إلى','إيصال غير واضح لمراجعتك'],['You approved','November cash summary','وافقتِ على','ملخص النقد لشهر نوفمبر']];
+function log(a,b){logs.unshift([a,b]); renderApprovals();}
+function markAct(id){const a=acts.find(x=>x.id===id); if(a) a.isDone=true; renderApprovals();}
+const F=(o,k)=>(lang==='ar'&&o[k+'_ar'])?o[k+'_ar']:o[k];
+function renderApprovals(){
+  $('#approvals').innerHTML=`<p class="lbl" style="margin:0">${L('Waiting for you','بانتظارك')} · ${acts.filter(a=>!a.isDone).length}</p>`+
+  acts.map(a=>`<div class="act ${a.isDone?'done':''}"><div class="top"><h4>${F(a,'h')}</h4><span class="pill ${a.isDone?'good':a.sev}">${a.isDone?L('Done','تم'):(a.sev==='crit'?L('Urgent','عاجل'):L('Check','للمراجعة'))}</span></div><p>${a.isDone?F(a,'done'):F(a,'p')}</p>${a.draft&&!a.isDone?`<div class="draft">${F(a,'draft')}</div>`:''}${a.isDone?'':`<div class="row"><button class="btn primary sm" type="button" data-act="${a.id}">${F(a,'btn')}</button><button class="btn ghost sm" type="button" data-skip="${a.id}">${L('Not now','ليس الآن')}</button></div>`}</div>`).join('')+
+  `<p class="lbl" style="margin:8px 0 0">${L('Activity log · everything the AI touched','سجل النشاط · كل ما تعامل معه الذكاء الاصطناعي')}</p><ul class="log">${logs.map(l=>`<li><span><b>${lang==='ar'&&l[2]?l[2]:l[0]}</b> ${lang==='ar'&&l[3]?l[3]:l[1]}</span></li>`).join('')}</ul>`;
+}
+$('#approvals').addEventListener('click',e=>{
+  const b=e.target.closest('[data-act]'), s=e.target.closest('[data-skip]');
+  if(b){const a=acts.find(x=>x.id===b.dataset.act); a.isDone=true; logs.unshift(['You approved',a.done,'وافقتِ على',a.done_ar||a.done]);
+    if(a.id==='dup'){const r=inv.find(r=>r.st==='dup'); if(r){r.st='done'; r.via='Duplicate removed, counted once'; invRows();}}
+    if(a.id==='mocha'){const r=inv.find(r=>r.s==='Café Mocha Hub'); r.via='Reminder sent · 32 days late';}
+    renderApprovals(); invRows(); toast(F(a,'done'));}
+  if(s){toast(L('Saved for later. Nothing was sent.','حُفظ لوقت لاحق. لم يُرسل شيء.'));}
+});
+$('#disconnectBtn').addEventListener('click',e=>{const b=e.currentTarget, on=b.dataset.off!=='1'; b.dataset.off=on?'1':'0'; b.textContent=on?L('Reconnect email','إعادة ربط البريد'):L('Disconnect email','فصل البريد'); log(on?L('You disconnected','فصلتِ'):L('You reconnected','أعدتِ ربط'),L('email access','الوصول إلى البريد')); toast(on?L('Email disconnected. HisabMate can no longer read your inbox.','تم فصل البريد. لم يعد بإمكان HisabMate قراءة صندوقك.'):L('Email reconnected, read-only','أُعيد ربط البريد، قراءة فقط'));});
+
+/* ---------- Ask the CFO: agentic chat (Claude with page tools) ---------- */
+const QA=[
+ {k:['vat','register','threshold','ضريبة القيمة'],a_ar:'ليس بعد، لكن قريبًا. مبيعاتك الخاضعة للضريبة في آخر 12 شهرًا 312,000 درهم، أي 83% من حد التسجيل الإلزامي البالغ 375,000 درهم. ستتجاوزينه خلال شهرين تقريبًا، ويجب التقديم خلال 30 يومًا من تجاوزه، والتأخر عليه غرامة 10,000 درهم.',src_ar:'الهيئة الاتحادية للضرائب',q:'Do I need to register for VAT?',a:'Not yet, but soon. Your taxable sales over the last 12 months are AED 312,000, which is 83% of the AED 375,000 mandatory threshold. At about AED 28,500 a month you will pass it in roughly 2 months. You must apply within 30 days of passing it, and late registration carries an AED 10,000 penalty.',src:'FTA, VAT registration · '+CHECKED},
+ {k:['relief','small business','sbr','corporate','إعفاء'],a_ar:'نعم، ما دامت إيراداتك لا تتجاوز 3 ملايين درهم للفترة الضريبية. يجب اختيار الإعفاء في إقرار ضريبة الشركات؛ فهو ليس تلقائيًا. ويسري على الفترات المنتهية في أو قبل 31 ديسمبر 2029.',src_ar:'قرار وزارة المالية رقم 131 لسنة 2026',q:'Can I claim Small Business Relief?',a:'Yes, if your revenue stays at or under AED 3 million for the tax period. You must elect it in your corporate tax return; it is not automatic. It now applies to tax periods ending on or before 31 December 2029. Your FY2026 return is due by 30 September 2027.',src:'MoF Ministerial Decision 131 of 2026 · '+CHECKED},
+ {k:['e-invoic','einvoic','2027','الفوترة'],a_ar:'إيراداتك أقل من 50 مليون درهم، لذا تصبح الفوترة الإلكترونية إلزامية لك في 1 يوليو 2027. عيّني مزوّد خدمة معتمدًا قبل 31 مارس 2027.',src_ar:'قرار وزارة المالية رقم 244 لسنة 2025',q:'When is e-invoicing mandatory for me?',a:'Your revenue is under AED 50 million, so e-invoicing becomes mandatory for you on 1 July 2027. Appoint an accredited service provider by 31 March 2027.',src:'MoF Ministerial Decision 244 of 2025, FTA · '+CHECKED},
+ {k:['cash','drop','fell','why','نقدي','انخفض'],a_ar:'انخفض النقد 18.3% من 51,770 إلى 42,300 درهم. بلغت التكاليف 38,600 درهم مقابل مبيعات 28,500 درهم، وما زال كافيه موكا هب مدينًا لك بـ8,400 درهم.',src_ar:'فواتيرك ومبيعاتك، نوفمبر 2026 (بيانات تجريبية)',q:'Why did my cash drop this month?',a:'Cash fell 18.3%, from AED 51,770 to AED 42,300. Costs were AED 38,600 against sales of AED 28,500, and Café Mocha Hub still owes you AED 8,400.',src:'Your invoices and sales, Nov 2026 (sample data)'},
+ {k:['oven','afford','buy','فرن'],a_ar:'ليس بارتياح بعد. فرن بـ6,500 درهم يخفض مدة التشغيل من 4.2 إلى 3.5 أشهر، دون هدفك البالغ 6 أشهر. إذا دفع كافيه موكا هب 8,400 درهم أولًا تصبح المدة 4.4 أشهر.',src_ar:'محاكي القرارات',q:'Can I afford a second oven?',a:'Not comfortably yet. A AED 6,500 oven drops your runway from 4.2 to 3.5 months, below your 6-month target. If Café Mocha Hub pays its AED 8,400 first, runway after the oven is 4.4 months.',src:'Decision simulator, your Nov numbers'}
+];
+const SUGG_EN=['Can I afford a second oven?','Do I need to register for VAT?','Chase my late customer','Why did my cash drop this month?','Can I hire a part-time baker for AED 3,500?','When is e-invoicing mandatory for me?'];
+const SUGG_AR=['هل أستطيع شراء فرن ثانٍ؟','هل عليّ التسجيل في ضريبة القيمة المضافة؟','تابع عميلي المتأخر','لماذا انخفض نقدي هذا الشهر؟','هل أستطيع توظيف خباز بدوام جزئي بـ3,500 درهم؟','متى تصبح الفوترة الإلكترونية إلزامية لي؟'];
+const RULES=`You are HisabMate, an AI CFO agent inside a prototype app for "Sara's Bakes", a home bakery in Ajman, UAE (sample data). You talk to the founder, Sara.
+How you work:
+- Never guess numbers. Use the tools: get_business_snapshot for cash, burn, sales, costs and money owed; list_invoices for documents; get_tax_rules for any VAT, corporate tax, Small Business Relief or e-invoicing question; run_affordability for any "can I afford / hire / borrow" question.
+- When an action would help (a payment reminder, VAT registration prep, removing a duplicate, a supplier query), call propose_action to put it in Sara's Approvals queue with a ready draft. You never send, pay or file anything yourself; say it is waiting for her approval.
+- Reply in plain words a first-time founder understands, at most about 120 words. Use short "- " bullet lines when listing. Bold with **double asterisks** only for the key number.
+- For tax answers end with one line: "Source: <the source from get_tax_rules>". Mention that a licensed professional reviews filings when relevant.
+- If asked something outside the business's finances, say briefly what you can help with.`;
+function esc(t){return String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));}
+function md(t){
+  const lines=esc(t).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>').split('\n');
+  let out='',inList=false;
+  for(const l of lines){
+    const m=l.match(/^\s*[-•]\s+(.*)/);
+    if(m){ if(!inList){out+='<ul class="mlist">';inList=true;} out+='<li>'+m[1]+'</li>'; }
+    else { if(inList){out+='</ul>';inList=false;} if(l.trim()) out+='<p>'+l.replace(/^(Source:.*)$/,'<span class="src">$1</span>')+'</p>'; }
+  }
+  if(inList) out+='</ul>';
+  return out||'&nbsp;';
+}
+function bubble(who){const d=document.createElement('div'); d.className='m '+who; $('#msgs').appendChild(d); return d;}
+function scrollChat(){const m=$('#msgs'); m.scrollTop=m.scrollHeight;}
+function addMsg(who,html,src){const d=bubble(who); d.innerHTML=(who==='a'?'<span class="who">HisabMate CFO</span>':'')+html+(src?`<span class="src">${L('Source','المصدر')}: ${src}</span>`:''); scrollChat(); return d;}
+
+/* page tools the agent can call */
+function snapshot(){
+  const owed=inv.filter(r=>r.st==='late').reduce((a,r)=>a+r.t,0);
+  return {business:"Sara's Bakes, home bakery, Ajman (sample data)",month:'Nov 2026',cash_today_aed:CASH,cash_last_month_aed:51770,sales_month_aed:28500,costs_month_aed:38600,net_monthly_burn_aed:BURN,runway_months:+(CASH/BURN).toFixed(1),runway_target_months:TARGET,
+    owed_to_business:[{customer:'Café Mocha Hub',amount_aed:8400,days_late:32,invoice:'SB-0418'}],owed_total_aed:owed||8400,
+    taxable_sales_last_12_months_aed:312000,corporate_tax:'registered',biggest_costs:['Gulf Grain Traders AED 8,190','new mixer','Al Noor Packaging AED 4,410']};
+}
+const TAX={vat:{mandatory_threshold_aed:375000,voluntary_threshold_aed:187500,rule:'Register within 30 days of taxable supplies passing AED 375,000 in the last 12 months (or expected in the next 30 days).',late_registration_penalty_aed:10000,source:'FTA VAT law · '+CHECKED},
+ corporate_tax:{rate:'9% on taxable income above AED 375,000',small_business_relief:'Revenue at or under AED 3M per tax period; must be elected in each return; available for tax periods ending on or before 31 Dec 2029',return_due:'9 months after the financial year ends (FY2026 → 30 Sep 2027)',late_registration_penalty_aed:10000,source:'MoF Ministerial Decision 131 of 2026; Cabinet Decision on CT penalties · '+CHECKED},
+ e_invoicing:{under_50m_revenue:'Appoint an accredited service provider by 31 Mar 2027; mandatory from 1 Jul 2027',over_50m_revenue:'Mandatory from 1 Jan 2027',source:'MoF Ministerial Decision 244 of 2025, FTA · '+CHECKED}};
+function afford(i){
+  const kind=String(i.kind||'buy'), amt=Math.max(0,Number(i.amount_aed)||0), mocha=!!i.assume_customer_pays;
+  let cash=CASH+(mocha?8400:0), burn=BURN, pay=0;
+  if(kind==='buy') cash-=amt;
+  else if(kind==='hire') burn+=amt;
+  else if(kind==='loan'){const r=Number(i.yearly_rate_pct)||9, n=Number(i.months)||24; pay=pmt(amt,r,n); cash+=amt; burn+=pay;}
+  else throw new Error('kind must be buy, hire or loan');
+  const after=cash/burn;
+  return {kind,amount_aed:amt,assumed_cafe_mocha_pays:mocha,runway_now_months:+(CASH/BURN).toFixed(1),runway_after_months:+after.toFixed(1),target_months:TARGET,monthly_loan_payment_aed:pay?Math.round(pay):undefined,verdict:after>=TARGET?'affordable':after>=3?'tight':'risky'};
+}
+let newActs=0;
+function proposeAction(i){
+  const id='ai'+Date.now();
+  acts.unshift({id,sev:String(i.urgency)==='urgent'?'crit':'warn',h:esc(String(i.title||'Suggested action').slice(0,90)),p:esc(String(i.why||'').slice(0,240)),draft:i.draft_message?esc(String(i.draft_message).slice(0,600)):'',btn:esc(String(i.button_label||'Approve').slice(0,30)),done:esc(String(i.title||'Action'))+' approved',isDone:false,ai:true});
+  logs.unshift(['HisabMate drafted',esc(String(i.title||'an action'))+' (waiting for you)']);
+  renderApprovals(); newActs++; const t=$('#tab-approve'); t.dataset.badge=newActs; t.classList.add('has-badge');
+  return {queued:true,where:'Approvals tab',note:'Nothing is sent until Sara approves it.'};
+}
+const TOOLS=[
+ {name:'get_business_snapshot',description:"Returns this month's cash, sales, costs, monthly burn, runway, money owed by customers and 12-month taxable sales for Sara's Bakes.",execute:()=>snapshot()},
+ {name:'list_invoices',description:'Returns the invoices and bills HisabMate read from email and photos, with supplier, date, VAT, total and status (captured, needs review, possible duplicate, customer late).',execute:()=>inv.map(r=>({party:r.s,date:r.d,vat_aed:r.vat,total_aed:r.t,status:r.st,via:r.via}))},
+ {name:'get_tax_rules',description:'Returns the verified UAE rules for VAT registration, corporate tax and Small Business Relief, and e-invoicing deadlines, each with its official source.',execute:()=>TAX},
+ {name:'run_affordability',description:'Simulates a decision and returns runway before and after. kind: buy (one-off cost), hire (monthly cost), loan (amount, yearly rate, months).',inputSchema:{type:'object',properties:{kind:{type:'string',enum:['buy','hire','loan']},amount_aed:{type:'number'},yearly_rate_pct:{type:'number'},months:{type:'number'},assume_customer_pays:{type:'boolean',description:'Assume Café Mocha Hub pays its AED 8,400 first'}},required:['kind','amount_aed']},execute:i=>afford(i)},
+ {name:'propose_action',description:"Puts an action in Sara's Approvals queue with a ready draft (e.g. a payment reminder). It is NOT sent; Sara approves it. Returns confirmation.",inputSchema:{type:'object',properties:{title:{type:'string'},why:{type:'string'},draft_message:{type:'string'},button_label:{type:'string'},urgency:{type:'string',enum:['urgent','normal']}},required:['title','why']},execute:i=>proposeAction(i)}
+];
+const STEP_AR={get_business_snapshot:'راجع النقد ومدة التشغيل',list_invoices:'قرأ الفواتير',get_tax_rules:'بحث في قواعد الضرائب',run_affordability:'شغّل حاسبة مدة التشغيل',propose_action:'أضاف مسودة إلى الموافقات'};
+const STEP={get_business_snapshot:'Checked your cash and runway',list_invoices:'Read your invoices',get_tax_rules:'Looked up UAE tax rules',run_affordability:'Ran the runway calculator',propose_action:'Added a draft to Approvals'};
+
+let samplePromise=(window.claude&&claude.use)?claude.use('sample').catch(()=>null):Promise.resolve(null);
+let aiOff=false, busy=false, ctl=null; const turns=[];
+function offline(q){
+  const hit=QA.find(x=>x.k.some(k=>q.toLowerCase().includes(k)));
+  setTimeout(()=>{ if(hit) addMsg('a',md(L(hit.a,hit.a_ar)),L(hit.src,hit.src_ar)); else addMsg('a',md(L('The live AI agent is not available in this view, so I can only answer the suggested questions here.','وكيل الذكاء الاصطناعي المباشر غير متاح في هذا العرض، لذا أستطيع الإجابة عن الأسئلة المقترحة فقط.'))); },300);
+}
+function setBusy(b){busy=b; $('#sendBtn').hidden=b; $('#stopBtn').hidden=!b; $('#chatIn').disabled=b;}
+async function ask(q){
+  if(busy) return;
+  addMsg('u',esc(q));
+  const sample=await samplePromise;
+  if(!sample||aiOff){ offline(q); return; }
+  const d=bubble('a'); d.innerHTML=`<span class="who">HisabMate CFO · agent</span><div class="steps-mini"></div><div class="ans"><span class="thinking">${L('Thinking…','يفكّر…')}</span></div>`;
+  const steps=d.querySelector('.steps-mini'), ans=d.querySelector('.ans'); scrollChat();
+  const tools=TOOLS.map(t=>({...t,execute:(input,ctx)=>{const s=document.createElement('span'); s.className='step'; s.textContent=(lang==='ar'?STEP_AR[t.name]:STEP[t.name])||t.name; steps.appendChild(s); scrollChat(); return t.execute(input,ctx);}}));
+  turns.push({role:'user',content:q}); while(turns.length>12) turns.shift();
+  const langNote=lang==='ar'?'\nSara is using the app in Arabic: reply in clear Modern Standard Arabic, keep numbers as digits, and write the Source line in Arabic.':'';
+  ctl=new AbortController(); setBusy(true);
+  try{
+    const {text}=await sample([{role:'user',content:RULES+langNote},...turns],{tools,modelTier:'quick',signal:ctl.signal,onText:({text})=>{ans.innerHTML=md(text); scrollChat();}});
+    ans.innerHTML=md(text); turns.push({role:'assistant',content:text});
+  }catch(e){
+    turns.pop();
+    if(e&&e.code==='cancelled'){ ans.innerHTML=(e.text?md(e.text):'')+`<span class="src">${L('Stopped.','تم الإيقاف.')}</span>`; }
+    else if(e&&['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed','tools_unavailable'].includes(e.code)){ aiOff=true; d.remove(); offline(q); }
+    else if(e&&e.code==='rate_limited'){ ans.innerHTML=(e.text?md(e.text):'')+`<p class="src">${L('Too many questions at once. Wait a moment and ask again.','أسئلة كثيرة في وقت واحد. انتظري قليلًا ثم اسألي مجددًا.')}</p>`; }
+    else { ans.innerHTML=(e&&e.text?md(e.text):'')+`<p class="src">${L('The answer was interrupted. Ask again to retry.','انقطعت الإجابة. اسألي مجددًا للمحاولة.')}</p>`; }
+  }finally{ setBusy(false); scrollChat(); }
+}
+let aiState=null;
+function chatChrome(){ if(typeof welcomeText==='function') welcomeText(); $('#sugg').innerHTML=(lang==='ar'?SUGG_AR:SUGG_EN).map(q=>`<button type="button">${q}</button>`).join(''); if(aiState!==null){$('#aiChip').textContent=aiState?L('Live AI agent','وكيل ذكاء اصطناعي مباشر'):L('Offline demo','عرض دون اتصال');} $('#sendBtn').textContent=L('Ask','اسأل'); $('#stopBtn').textContent=L('Stop','إيقاف'); }
+$('#sugg').addEventListener('click',e=>{const b=e.target.closest('button'); if(b) ask(b.textContent);});
+$('#chatForm').addEventListener('submit',e=>{e.preventDefault(); const v=$('#chatIn').value.trim(); if(v){ $('#chatIn').value=''; ask(v);} });
+$('#stopBtn').addEventListener('click',()=>ctl&&ctl.abort());
+const welcome=addMsg('a',''); function welcomeText(){welcome.innerHTML='<span class="who">HisabMate CFO</span>'+md(L("Hi Sara. I'm your AI CFO agent. I can check your numbers, look up UAE tax rules, test a decision and draft actions for you to approve. Ask me anything about your money.","مرحبًا سارة. أنا وكيلك المالي الذكي. أستطيع مراجعة أرقامك، والبحث في قواعد الضرائب الإماراتية، واختبار قرار ما، وإعداد مسودات إجراءات لموافقتك. اسأليني أي شيء عن أموالك."));}
+samplePromise.then(s=>{ aiState=!!s; $('#aiChip').className='pill '+(s?'good':'warn'); chatChrome(); });
+
+/* ---------- side tabs ---------- */
+$$('.stabs button').forEach(b=>b.addEventListener('click',()=>{
+  if(b.dataset.pane==='approve'){newActs=0;b.classList.remove('has-badge');}
+  $$('.stabs button').forEach(x=>x.setAttribute('aria-selected',x===b)); $$('.pane').forEach(p=>p.hidden=p.id!=='pane-'+b.dataset.pane);
+  if(b.dataset.pane==='sim') simulate();
+}));
+
+/* ---------- simulator ---------- */
+let mode='buy'; const CASH=42300, BURN=10100, TARGET=6;
+$$('[data-sim]').forEach(b=>b.addEventListener('click',()=>{mode=b.dataset.sim; $$('[data-sim]').forEach(x=>x.setAttribute('aria-pressed',x===b)); ['buy','hire','loan'].forEach(m=>$('#f-'+m).hidden=m!==mode); simulate();}));
+['buyAmt','hireAmt','loanAmt','loanRate','loanMonths','mochaPays'].forEach(id=>$('#'+id).addEventListener('input',simulate));
+function pmt(P,ry,n){const r=ry/1200; return r?P*r/(1-Math.pow(1+r,-n)):P/n;}
+function simulate(){
+  const mocha=$('#mochaPays').checked?8400:0; let cash=CASH+mocha, burn=BURN, label='';
+  const buy=+$('#buyAmt').value, hire=+$('#hireAmt').value, Lm=+$('#loanAmt').value, rate=+$('#loanRate').value, n=+$('#loanMonths').value;
+  $('#buyOut').textContent=aed(buy); $('#hireOut').textContent=aed(hire); $('#loanOut').textContent=aed(Lm); $('#rateOut').textContent=rate+'%'; $('#termOut').textContent=L(n+' months',n+' شهرًا');
+  let pay=0;
+  if(mode==='buy'){cash-=buy; label=L(`buying something for AED ${fmt(buy)}`,`شراء شيء بقيمة ${fmt(buy)} درهم`);}
+  if(mode==='hire'){burn+=hire; label=L(`adding AED ${fmt(hire)} a month in staff costs`,`إضافة ${fmt(hire)} درهم شهريًا لتكاليف الموظفين`);}
+  if(mode==='loan'){pay=pmt(Lm,rate,n); cash+=Lm; burn+=pay; label=L(`a AED ${fmt(Lm)} loan (AED ${fmt(pay)} a month)`,`قرض بقيمة ${fmt(Lm)} درهم (${fmt(pay)} درهم شهريًا)`);}
+  const now=CASH/BURN, after=Math.max(0,cash/burn);
+  $('#rwNow').textContent=now.toFixed(1); $('#rwAfter').textContent=after.toFixed(1);
+  const cls=after>=TARGET?'good':after>=3?'warn':'crit';
+  $('#rwAfter').style.color=css('--'+cls);
+  const head={good:L('Yes, you can afford it.','نعم، تستطيعين تحمّله.'),warn:L('Possible, but it is tight.','ممكن، لكنه ضيّق.'),crit:L('Not now. This puts the business at risk.','ليس الآن. هذا يعرّض العمل للخطر.')}[cls];
+  const extra=mode==='loan'?L(` You would repay AED ${fmt(pay*n-Lm)} in interest over ${n} months.`,` ستدفعين ${fmt(pay*n-Lm)} درهم فوائد على مدى ${n} شهرًا.`):'';
+  const tip=!mocha&&cls!=='good'?L(' Collecting the AED 8,400 Café Mocha Hub owes you first would add 0.8 months.',' تحصيل 8,400 درهم المستحقة على كافيه موكا هب أولًا يضيف 0.8 شهر.'):'';
+  $('#verdict').className='verdict '+cls;
+  $('#verdict').innerHTML=`<b>${head}</b><p>${L(`With ${label}, runway goes from ${now.toFixed(1)} to ${after.toFixed(1)} months against your ${TARGET}-month target.`,`مع ${label}، تتغير مدة التشغيل من ${now.toFixed(1)} إلى ${after.toFixed(1)} أشهر مقابل هدفك البالغ ${TARGET} أشهر.`)}${extra}${tip}</p>`;
+  const W=380,H=86,max=Math.max(8,after+1,now+1), sx=v=>v/max*(W-20);
+  const row=(y,v,c,t)=>`<rect x="0" y="${y}" width="${W-20}" height="18" rx="9" fill="${css('--line')}"/><rect x="0" y="${y}" width="${Math.max(4,sx(v))}" height="18" rx="9" fill="${c}"/><text x="6" y="${y-5}" class="ax">${t}</text>`;
+  $('#simChart').innerHTML=`<svg viewBox="0 0 ${W} ${H}">${row(14,now,css('--accent'),L('Now','الآن'))}${row(56,after,css('--'+cls),L('After','بعد'))}<line x1="${sx(TARGET)}" x2="${sx(TARGET)}" y1="4" y2="${H}" stroke="${css('--ink')}" stroke-dasharray="3 3"/><text x="${sx(TARGET)+4}" y="${H-2}" class="ax">${L('6-month target','هدف 6 أشهر')}</text></svg>`;
+}
+
+/* ---------- start a business ---------- */
+const ACT_AR={
+ bakery:[['اختاري النشاط والاسم التجاري','اختاري «إنتاج أغذية منزلي» واحجزي اسمًا لدى دائرة التنمية الاقتصادية في عجمان.'],['احصلي على موافقة سلامة الغذاء','فحص المطبخ وتدريب متداولي الأغذية قبل البيع.'],['أصدري رخصتك','ادفعي رسوم الرخصة إلكترونيًا واحتفظي بالإيصال في سجلاتك.'],['افتحي حسابًا بنكيًا تجاريًا','افصلي أموالك الشخصية عن أموال العمل من اليوم الأول.'],['سجّلي في ضريبة الشركات في الموعد','الشركات: خلال 3 أشهر من تاريخ الرخصة وإلا فغرامة 10,000 درهم. الأفراد: عند تجاوز إيرادات العمل مليون درهم في السنة.'],['حدّدي الأسعار والميزانية','استخدمي تقرير الإطلاق لتسعير كل منتج فوق تكلفته الكاملة.']],
+ shop:[['اختاري نشاط التجارة الإلكترونية','احجزي اسمًا تجاريًا لدى دائرة التنمية الاقتصادية في عجمان.'],['أصدري رخصتك','قارني بين البر الرئيسي والمنطقة الحرة بالتكلفة السنوية الكاملة، لا بالرسوم فقط.'],['جهّزي المدفوعات','استخدمي بوابة دفع مرخّصة وحسابًا تجاريًا.'],['سجّلي في ضريبة الشركات في الموعد','الشركات: خلال 3 أشهر من تاريخ الرخصة وإلا فغرامة 10,000 درهم. الأفراد: عند تجاوز إيرادات العمل مليون درهم في السنة.'],['تابعي ضريبة القيمة المضافة من أول بيع','التسجيل إلزامي عند تجاوز المبيعات 375,000 درهم خلال 12 شهرًا.'],['خطّطي للمخزون والنقد','اعرفي كم شهرًا من المخزون تستطيعين تمويله.']],
+ salon:[['احجزي الاسم التجاري والموقع','يجب أن يناسب المقر النشاط قبل الموافقة.'],['احصلي على موافقات البلدية والصحة','فحوصات للمقر والنظافة.'],['وثّقي عقد الإيجار','مطلوب قبل إصدار الرخصة.'],['أصدري الرخصة والتأشيرات','احسبي تكلفة كل تأشيرة بما فيها الفحص الطبي والهوية الإماراتية.'],['سجّلي في ضريبة الشركات في الموعد','الشركات: خلال 3 أشهر من تاريخ الرخصة وإلا فغرامة 10,000 درهم. الأفراد: عند تجاوز إيرادات العمل مليون درهم في السنة.'],['كوّني احتياطيًا نقديًا لستة أشهر','التجهيز والإيجار يُدفعان قبل أول عميلة.']],
+ consult:[['اختاري نشاطًا مهنيًا','احجزي اسمًا تجاريًا لدى دائرة التنمية الاقتصادية في عجمان.'],['أصدري رخصتك','الرخص المهنية تحتاج عادةً موافقات أقل.'],['افتحي حسابًا بنكيًا تجاريًا','السجلات النظيفة تساعد عند طلب التمويل.'],['سجّلي في ضريبة الشركات في الموعد','الشركات: خلال 3 أشهر من تاريخ الرخصة وإلا فغرامة 10,000 درهم. الأفراد: عند تجاوز إيرادات العمل مليون درهم في السنة.'],['سعّري خدماتك','غطّي وقتك وأدواتك والضريبة قبل الربح.'],['احصلي على أول ثلاثة عملاء','اختبري الطلب قبل الالتزام بمكتب.']]
+};
+const ACT={
+ bakery:{name:'Home bakery',lic:3500,appr:1800,fit:900,steps:[['Choose your activity and trade name','Pick "home-based food production" and reserve a name with Ajman DED.'],['Get food-safety approval','Kitchen inspection and food-handler training before you sell.'],['Issue your licence','Pay the licence fee online; keep the receipt for your records.'],['Open a business bank account','Keep personal and business money separate from day one.'],['Register for corporate tax on time','Companies: within 3 months of the licence date, or face an AED 10,000 penalty. Sole owners: once business turnover passes AED 1M in a year.'],['Set prices and a budget','Use the launch report to price each product above its full cost.']]},
+ shop:{name:'Online shop',lic:4500,appr:800,fit:1500,steps:[['Choose an e-commerce activity','Reserve a trade name with Ajman DED.'],['Issue your licence','Mainland or free zone: compare the total yearly cost, not just the fee.'],['Set up payments','Use a licensed payment gateway and a business account.'],['Register for corporate tax on time','Companies: within 3 months of the licence date, or face an AED 10,000 penalty. Sole owners: once business turnover passes AED 1M in a year.'],['Track VAT from the first sale','Registration is required above AED 375,000 of sales in 12 months.'],['Plan stock and cash','Know how many months of stock you can fund.']]},
+ salon:{name:'Beauty salon',lic:6500,appr:3500,fit:18000,steps:[['Reserve a trade name and location','Your premises must suit the activity before approval.'],['Get municipality and health approvals','Inspections for premises and hygiene.'],['Attest your tenancy contract','Needed before the licence is issued.'],['Issue your licence and visas','Budget each visa, including medical and Emirates ID.'],['Register for corporate tax on time','Companies: within 3 months of the licence date, or face an AED 10,000 penalty. Sole owners: once business turnover passes AED 1M in a year.'],['Build a 6-month cash buffer','Fit-out and rent are paid before the first client.']]},
+ consult:{name:'Consulting',lic:4000,appr:500,fit:600,steps:[['Choose a professional activity','Reserve a trade name with Ajman DED.'],['Issue your licence','Professional licences usually need fewer approvals.'],['Open a business bank account','Clean records help when you apply for funding.'],['Register for corporate tax on time','Companies: within 3 months of the licence date, or face an AED 10,000 penalty. Sole owners: once business turnover passes AED 1M in a year.'],['Price your services','Cover your time, tools and tax before profit.'],['Line up your first three clients','Test demand before you commit to an office.']]}
+};
+function startCalc(){
+  const key=$('#activity').value, a=ACT[key], visas=+$('#visas').value, sales=+$('#sales').value, costs=+$('#costs').value;
+  $('#visasOut').textContent=visas; $('#salesOut').textContent=aed(sales); $('#costsOut').textContent=aed(costs);
+  const visaC=visas*5500, wc=costs*3, setup=a.lic+a.appr+a.fit+visaC, total=setup+wc, profit=sales-costs;
+  const be=profit>0?Math.ceil(setup/profit):null;
+  const row=(en,ar,v)=>`<div><span>${L(en,ar)}</span><span class="mono">${aed(v)}</span></div>`;
+  $('#costList').innerHTML=row('Licence and trade name','الرخصة والاسم التجاري',a.lic)+row('Approvals and inspections','الموافقات والفحوصات',a.appr)+row('Equipment and fit-out','المعدات والتجهيز',a.fit)+row(`Visas (${visas})`,`التأشيرات (${visas})`,visaC)+row('3 months of running costs','تكاليف تشغيل 3 أشهر',wc)+row('Money you need before launch','المبلغ المطلوب قبل الإطلاق',total);
+  let score, pill, head, text;
+  if(!be){score=15; pill=['crit',L('Rethink the numbers','أعيدي النظر في الأرقام')]; head=L('This idea loses money every month','هذه الفكرة تخسر كل شهر'); text=L(`Costs of AED ${fmt(costs)} are above sales of AED ${fmt(sales)}. Lower costs or test higher prices before you pay for a licence.`,`التكاليف (${fmt(costs)} درهم) أعلى من المبيعات (${fmt(sales)} درهم). خفّضي التكاليف أو اختبري أسعارًا أعلى قبل دفع ثمن الرخصة.`);}
+  else{score=Math.max(20,Math.min(92,Math.round(100-be*6))); const good=be<=8;
+    pill=good?['good',L('Worth testing','تستحق التجربة')]:['warn',L('Risky, test first','محفوفة بالمخاطر، جرّبي أولًا')]; head=L(`Pays back setup costs in month ${be}`,`تسترد تكاليف التأسيس في الشهر ${be}`);
+    text=L(`You keep about AED ${fmt(profit)} a month. `,`يبقى لك نحو ${fmt(profit)} درهم شهريًا. `)+(good?L('That is a healthy start for a first business.','هذه بداية صحية لمشروع أول.'):L('That is slow; start smaller or validate demand first.','هذا بطيء؛ ابدئي بحجم أصغر أو تحققي من الطلب أولًا.'));}
+  $('#vPill').className='pill '+pill[0]; $('#vPill').textContent=pill[1]; $('#vHead').textContent=head; $('#vText').textContent=text;
+  const c=2*Math.PI*40, col=css('--'+pill[0]);
+  $('#ring').innerHTML=`<circle cx="50" cy="50" r="40" fill="none" stroke="${css('--line')}" stroke-width="10"/><circle cx="50" cy="50" r="40" fill="none" stroke="${col}" stroke-width="10" stroke-linecap="round" stroke-dasharray="${c*score/100} ${c}" transform="rotate(-90 50 50)"/><text x="50" y="56" text-anchor="middle" font-family="Bricolage Grotesque" font-weight="800" font-size="22" fill="${css('--ink')}">${score}</text>`;
+  $('#steps').innerHTML=(lang==='ar'?ACT_AR[key]:a.steps).map(s=>`<li><div><b>${s[0]}</b><span>${s[1]}</span></div></li>`).join('');
+}
+['activity','visas','sales','costs'].forEach(id=>$('#'+id).addEventListener('input',startCalc));
+$('#launchBtn').addEventListener('click',()=>{toast(L('Profile moved to Run my business. Starter trial started.','انتقل ملفك إلى «إدارة عملي». بدأت تجربة خطة المبتدئ.')); location.hash='#run';});
+
+/* ---------- investor charts ---------- */
+const fin=[[142,45,0],[711,176,65],[2200,475,385],[5000,891,1300],[9000,1400,2800]];
+function drawFin(){
+  const W=720,H=290,PL=56,R=10,T=26,B=30,max=14000,cols=['#0D2C5A','#0995A2','#05A97C'];
+  const y=v=>T+(1-v/max)*(H-T-B), bw=70, gap=(W-PL-R)/5;
+  let g=''; [0,3500,7000,10500,14000].forEach(v=>g+=`<line class="gl" x1="${PL}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}"/><text class="ax" x="${PL-8}" y="${y(v)+4}" text-anchor="end">${fmt(v)}</text>`);
+  fin.forEach((s,i)=>{let acc=0; const x=PL+i*gap+(gap-bw)/2; s.forEach((v,j)=>{if(!v)return; g+=`<rect x="${x}" y="${y(acc+v)}" width="${bw}" height="${y(acc)-y(acc+v)}" fill="${cols[j]}" rx="2"/>`; acc+=v;});
+    const tot=acc/1000; g+=`<text x="${x+bw/2}" y="${y(acc)-8}" text-anchor="middle" font-family="IBM Plex Mono" font-size="12" font-weight="600" fill="${css('--ink')}">${L('AED '+(tot<1?tot.toFixed(2):tot.toFixed(1))+'M',(tot<1?tot.toFixed(2):tot.toFixed(1))+' مليون درهم')}</text><text class="ax" x="${x+bw/2}" y="${H-8}" text-anchor="middle">${L('Year '+(i+1),'السنة '+(i+1))}</text>`;});
+  $('#finChart').innerHTML=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Revenue grows from AED 0.19M in Year 1 to AED 13.2M in Year 5">${g}</svg>`;
+}
+function drawDonut(){
+  const c=2*Math.PI*70, a=c*.625;
+  $('#donut').innerHTML=`<svg viewBox="0 0 260 220" role="img" aria-label="Use of funds: 62.5% build the MVP, 37.5% AI, hosting and operations"><circle cx="90" cy="110" r="70" fill="none" stroke="#0D2C5A" stroke-width="28"/><circle cx="90" cy="110" r="70" fill="none" stroke="#05A97C" stroke-width="28" stroke-dasharray="${c-a} ${c}" stroke-dashoffset="${-a}" transform="rotate(-90 90 110)"/>
+  <rect x="178" y="70" width="12" height="12" fill="#0D2C5A"/><text x="196" y="80" font-family="IBM Plex Mono" font-size="12" fill="${css('--ink')}">62.5%</text><text x="178" y="96" font-size="11" fill="${css('--muted')}">${L('Build the MVP','بناء النسخة الأولى')}</text>
+  <rect x="178" y="122" width="12" height="12" fill="#05A97C"/><text x="196" y="132" font-family="IBM Plex Mono" font-size="12" fill="${css('--ink')}">37.5%</text><text x="178" y="148" font-size="10" fill="${css('--muted')}">${L('AI, hosting, ops','الذكاء الاصطناعي والاستضافة والتشغيل')}</text></svg>`;
+}
+
+/* ---------- init ---------- */
+renderAll();
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{drawCash();simulate();drawFin();drawDonut();startCalc();});
+new MutationObserver(()=>{drawCash();simulate();drawFin();drawDonut();startCalc();}).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+try{const l=localStorage.getItem('hm-lang'); if(l&&l!=='en') setLang(l);}catch(e){}
+route();
+})();
+</script>
+</body>
+</html>
